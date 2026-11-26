@@ -31,7 +31,7 @@ async function main() {
   }
 
   // Print the model response
-  // console.log(response.choices[0].message.content);
+  console.log(response.choices[0].message.content);
 }
 
 main();

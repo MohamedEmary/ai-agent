@@ -1,8 +1,10 @@
 import { readFile } from "./read_file.ts";
 import { ToolName, type ToolHandler } from "./types.ts";
+import { writeFile } from "./write_file.ts";
 
 const toolHandlers: Record<ToolName, ToolHandler> = {
-  [ToolName.ReadFile]: readFile
+  [ToolName.ReadFile]: readFile,
+  [ToolName.WriteFile]: writeFile
 };
 
 export function isToolName(value: string): value is ToolName {

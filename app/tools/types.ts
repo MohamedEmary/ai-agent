@@ -1,7 +1,8 @@
 import type OpenAI from "openai";
 
 export const ToolName = {
-  ReadFile: "read_file"
+  ReadFile: "read_file",
+  WriteFile: "write_file"
 } as const;
 
 export type ToolName = (typeof ToolName)[keyof typeof ToolName];

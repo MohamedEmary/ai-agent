@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { resolveInsideWorkspace } from "./resolve_inside_workspace.ts";
 
 export function readFile(args: unknown): string {
   const filePath = (args as { path?: unknown } | null)?.path;
@@ -16,13 +16,4 @@ export function readFile(args: unknown): string {
     const message = err instanceof Error ? err.message : String(err);
     throw new Error(`read_file: ${message}`);
   }
-}
-
-function resolveInsideWorkspace(filePath: string): string {
-  const root = process.cwd();
-  const target = resolve(root, filePath);
-  if (target !== root && !target.startsWith(root + sep)) {
-    throw new Error(`read_file: path escapes workspace: ${filePath}`);
-  }
-  return target;
 }

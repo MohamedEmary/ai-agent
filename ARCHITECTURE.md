@@ -12,14 +12,17 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 ## Files
 
-| File                     | Role                                                                    |
-| ------------------------ | ----------------------------------------------------------------------- |
-| `app/main.ts`            | Entry point. Reads arguments and env, calls the model, runs tool calls. |
-| `app/tools/types.ts`     | `ToolName` values, `ToolHandler` signature, `ToolDefinition` type.      |
-| `app/tools/tool_definitions.ts` | `tools` array sent to the model in each request.                 |
-| `app/tools/tool_handlers.ts` | Tool name guard and the handler lookup used by `runTool`.           |
-| `app/tools/run_tool.ts`  | `runTool`. Parses tool arguments and calls the matching handler.        |
-| `app/tools/read_file.ts` | `readFile` handler. Reads one file as UTF-8 text.                       |
+| File                                    | Role                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `app/main.ts`                           | Entry point. Reads arguments and env, calls the model, runs tool calls. |
+| `app/tools/types.ts`                    | `ToolName` values, `ToolHandler` signature, `ToolDefinition` type.      |
+| `app/tools/tool_definitions.ts`         | `tools` array sent to the model in each request.                        |
+| `app/tools/tool_handlers.ts`            | Tool name guard and the handler lookup used by `runTool`.               |
+| `app/tools/run_tool.ts`                 | `runTool`. Parses tool arguments and calls the matching handler.        |
+| `app/tools/execute_tool_call.ts`        | Answers one model tool call with a result or error text.                |
+| `app/tools/read_file.ts`                | `readFile` handler. Reads one file as UTF-8 text.                       |
+| `app/tools/write_file.ts`               | `writeFile` handler. Writes UTF-8 text to one file.                     |
+| `app/tools/resolve_inside_workspace.ts` | Rejects paths outside the workspace root.                               |
 
 ## Request flow
 
@@ -36,7 +39,7 @@ sequenceDiagram
     API-->>Main: assistant message
     alt message has tool_calls
       Main->>Tool: runTool(name, arguments)
-      Tool-->>Main: file contents
+      Tool-->>Main: tool result or error text
       Main->>API: tool message with tool_call_id
     else no tool_calls
       Main->>Shell: print message.content
@@ -77,7 +80,8 @@ the handler map, and one implementation file.
   `tool` message with its `tool_call_id`, and the loop repeats until the model
   answers without tool calls.
 - The loop has no turn limit.
-- A tool call whose name is not in `ToolName` is skipped without a reply. The
-  API requires one `tool` message per `tool_call_id`, so that turn fails.
+- Every tool call is answered, including unknown names and handler failures, so
+  the loop always continues. Failures come back as error text in the tool
+  message.
 - `main.ts` ends with `process.exit(0)`. Piped output can be cut off when the
   exit runs before the write completes.

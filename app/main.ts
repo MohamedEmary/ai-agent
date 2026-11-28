@@ -1,4 +1,6 @@
 import OpenAI from "openai";
+import { tools } from "./tools/tools.ts";
+import { readFile } from "./tools/read_file.ts";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -24,34 +26,24 @@ async function main() {
   const response = await client.chat.completions.create({
     model: model,
     messages: [{ role: "user", content: prompt }],
-    tools: [
-      {
-        type: "function",
-        function: {
-          name: "read_file",
-          description: "Read and return the contents of a file",
-          parameters: {
-            type: "object",
-            properties: {
-              path: {
-                type: "string",
-                description: "File path relative to the workspace root"
-              }
-            },
-            required: ["path"]
-          },
-          strict: true
-        }
-      }
-    ]
+    tools: tools
   });
 
   if (!response.choices || response.choices.length === 0) {
     throw new Error("no choices in response");
   }
 
-  // Print the model response
-  console.log(response.choices[0].message.content);
+  const toolCalls = response.choices[0].message.tool_calls;
+  if (toolCalls && toolCalls.length > 0) {
+    for (const toolCall of toolCalls) {
+      if (
+        toolCall.type === "function" &&
+        toolCall.function.name === "read_file"
+      ) {
+        console.log(readFile(JSON.parse(toolCall.function.arguments).path));
+      }
+    }
+  }
 }
 
 main();

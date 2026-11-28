@@ -1,7 +1,6 @@
 import OpenAI from "openai";
+import { executeToolCall } from "./tools/execute_tool_call.ts";
 import { tools } from "./tools/tool_definitions.ts";
-import { isToolName } from "./tools/tool_handlers.ts";
-import { runTool } from "./tools/run_tool.ts";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -46,17 +45,10 @@ async function main() {
     }
 
     for (const toolCall of toolCalls) {
-      if (toolCall.type !== "function") continue;
-
-      const toolName = toolCall.function.name;
-
-      if (!isToolName(toolName)) continue;
-
-      const result = runTool(toolName, toolCall.function.arguments);
       messages.push({
         role: "tool",
         tool_call_id: toolCall.id,
-        content: result
+        content: executeToolCall(toolCall)
       });
     }
   }

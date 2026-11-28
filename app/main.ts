@@ -9,7 +9,7 @@ async function main() {
 
   if (!apiKey) {
     throw new Error(
-      "OPENROUTER_API_KEY is not set. Set it in .env or your environment.",
+      "OPENROUTER_API_KEY is not set. Set it in .env or your environment."
     );
   }
   if (flag !== "-p" || !prompt) {
@@ -18,12 +18,32 @@ async function main() {
 
   const client = new OpenAI({
     apiKey: apiKey,
-    baseURL: baseURL,
+    baseURL: baseURL
   });
 
   const response = await client.chat.completions.create({
     model: model,
     messages: [{ role: "user", content: prompt }],
+    tools: [
+      {
+        type: "function",
+        function: {
+          name: "read_file",
+          description: "Read and return the contents of a file",
+          parameters: {
+            type: "object",
+            properties: {
+              path: {
+                type: "string",
+                description: "File path relative to the workspace root"
+              }
+            },
+            required: ["path"]
+          },
+          strict: true
+        }
+      }
+    ]
   });
 
   if (!response.choices || response.choices.length === 0) {

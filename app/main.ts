@@ -43,7 +43,11 @@ async function main() {
         console.log(readFile(JSON.parse(toolCall.function.arguments).path));
       }
     }
+  } else {
+    console.log(response.choices[0].message.content);
   }
+
+  process.exit(0);
 }
 
 main();

@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "bun",
+      "request": "launch",
+      "name": "Debug app/main.ts",
+      "program": "${workspaceFolder}/app/main.ts",
+      "args": ["-p", "${input:prompt}"],
+      "cwd": "${workspaceFolder}",
+      "runtime": "bun",
+      "runtimeArgs": [],
+      "stopOnEntry": false,
+      "watchMode": false,
+      "strictEnv": false
+    }
+  ],
+  "inputs": [
+    {
+      "id": "prompt",
+      "type": "promptString",
+      "description": "Prompt to send to the agent"
+    }
+  ]
+}

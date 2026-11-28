@@ -8,18 +8,18 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 - Language: TypeScript, executed directly by Bun. No build step.
 - Entry: `bun run dev -- -p "<prompt>"` (or `bun run app/main.ts -p "<prompt>"`).
 - Node alternative: Node 22.18 or newer runs `app/main.ts` directly with type
-  stripping. The `ToolName` enum needs `--experimental-transform-types`,
-  because strip-only mode removes types but cannot emit the enum object.
-  Add `--env-file=.env` to load local settings.
+  stripping, no flags. Add `--env-file=.env` to load local settings.
 
 ## Files
 
 | File                     | Role                                                                    |
 | ------------------------ | ----------------------------------------------------------------------- |
 | `app/main.ts`            | Entry point. Reads arguments and env, calls the model, runs tool calls. |
-| `app/tools/types.ts`     | `ToolName` enum and `ToolDefinition` type.                              |
-| `app/tools/tools.ts`     | `tools` array sent to the model in each request.                        |
-| `app/tools/read_file.ts` | `readFile` function. Reads one file as UTF-8 text.                      |
+| `app/tools/types.ts`     | `ToolName` values, `ToolHandler` signature, `ToolDefinition` type.      |
+| `app/tools/tool_definitions.ts` | `tools` array sent to the model in each request.                 |
+| `app/tools/tool_handlers.ts` | Tool name guard and the handler lookup used by `runTool`.           |
+| `app/tools/run_tool.ts`  | `runTool`. Parses tool arguments and calls the matching handler.        |
+| `app/tools/read_file.ts` | `readFile` handler. Reads one file as UTF-8 text.                       |
 
 ## Request flow
 
@@ -31,14 +31,16 @@ sequenceDiagram
   participant Tool as app/tools/read_file.ts
 
   Shell->>Main: -p <prompt>
-  Main->>API: chat.completions.create(messages, tools)
-  API-->>Main: message
-  alt message has tool_calls
-    Main->>Tool: readFile(path)
-    Tool-->>Main: file contents
-    Main->>Shell: print contents
-  else no tool_calls
-    Main->>Shell: print message.content
+  loop until the model answers without tool calls
+    Main->>API: chat.completions.create(messages, tools)
+    API-->>Main: assistant message
+    alt message has tool_calls
+      Main->>Tool: runTool(name, arguments)
+      Tool-->>Main: file contents
+      Main->>API: tool message with tool_call_id
+    else no tool_calls
+      Main->>Shell: print message.content
+    end
   end
 ```
 
@@ -51,23 +53,31 @@ sequenceDiagram
 - `OPENROUTER_MODEL`: optional. Defaults to `anthropic/claude-haiku-4.5`.
 
 Local values live in `.env`. Bun loads it from the current folder.
-`.env` is gitignored. `.env.example` lists the keys.
+`.env` is gitignored. `.env.example` lists the keys; an empty value falls back
+to the default in `app/main.ts`.
 
 ## Tool design
 
-`ToolDefinition` reuses the OpenAI function tool type and replaces only the
-`name` field with the `ToolName` enum. Result: the array still passes type
-checks at `tools:`, and a wrong or misspelled tool name fails the type check.
+`app/tools/types.ts` holds `ToolDefinition`: the OpenAI function tool interface
+intersected with `{ function: { name: ToolName } }`.
 
-`app/tools/tools.ts` holds the tool schema sent to the model. A new tool needs
-three edits: a `ToolName` member, one entry in `tools`, one implementation file.
+`app/tools/tool_definitions.ts` lists the tools as `satisfies ToolDefinition[]`,
+so the SDK shape is checked and a name outside `ToolName` fails the type check.
+
+`app/tools/tool_handlers.ts` maps each `ToolName` to its handler. The map is a
+`Record<ToolName, ToolHandler>`, so TypeScript rejects a missing or extra tool,
+and `isToolName` reads the set of valid names from the map with `Object.hasOwn`.
+
+A new tool needs one entry in `ToolName`, one entry in `tools`, one entry in
+the handler map, and one implementation file.
 
 ## Current state
 
-- One model turn per run. The model can call `read_file`, the program prints
-  the file contents, then exits. There is no agent loop yet (stage FF2 is
-  open).
-- Tool results are not sent back to the model, and the program does not use
-  `tool_call_id`.
+- The agent loop is in place. After a tool call, the result is sent back as a
+  `tool` message with its `tool_call_id`, and the loop repeats until the model
+  answers without tool calls.
+- The loop has no turn limit.
+- A tool call whose name is not in `ToolName` is skipped without a reply. The
+  API requires one `tool` message per `tool_call_id`, so that turn fails.
 - `main.ts` ends with `process.exit(0)`. Piped output can be cut off when the
   exit runs before the write completes.

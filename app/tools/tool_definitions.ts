@@ -1,6 +1,6 @@
 import { ToolName, type ToolDefinition } from "./types.ts";
 
-export const tools: ToolDefinition[] = [
+export const tools = [
   {
     type: "function",
     function: {
@@ -14,9 +14,10 @@ export const tools: ToolDefinition[] = [
             description: "File path relative to the workspace root"
           }
         },
-        required: ["path"]
+        required: ["path"],
+        additionalProperties: false
       },
       strict: true
     }
   }
-];
+] satisfies ToolDefinition[];

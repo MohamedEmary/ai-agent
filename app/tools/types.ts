@@ -1,11 +1,13 @@
-import type { ChatCompletionFunctionTool } from "openai/resources/chat/completions";
+import type OpenAI from "openai";
 
-export enum ToolName {
-  ReadFile = "read_file",
-}
+export const ToolName = {
+  ReadFile: "read_file"
+} as const;
 
-export type ToolDefinition = Omit<ChatCompletionFunctionTool, "function"> & {
-  function: Omit<ChatCompletionFunctionTool["function"], "name"> & {
-    name: ToolName;
-  };
+export type ToolName = (typeof ToolName)[keyof typeof ToolName];
+
+export type ToolHandler = (args: unknown) => string;
+
+export type ToolDefinition = OpenAI.ChatCompletionFunctionTool & {
+  function: { name: ToolName };
 };

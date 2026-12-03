@@ -21,7 +21,8 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/tools/run_tool.ts`                 | `runTool`. Parses tool arguments and calls the matching handler.        |
 | `app/tools/execute_tool_call.ts`        | Answers one model tool call with a result or error text.                |
 | `app/tools/read_file.ts`                | `readFile` handler. Reads one file as UTF-8 text.                       |
-| `app/tools/write_file.ts`               | `writeFile` handler. Writes UTF-8 text to one file.                     |
+| `app/tools/write_file.ts` | `writeFile` handler. Writes UTF-8 text to one file.                     |
+| `app/tools/bash.ts`      | `bash` handler. Runs a shell command in the working directory.          |
 | `app/tools/resolve_inside_workspace.ts` | Rejects paths outside the workspace root.                               |
 
 ## Request flow
@@ -83,5 +84,7 @@ the handler map, and one implementation file.
 - Every tool call is answered, including unknown names and handler failures, so
   the loop always continues. Failures come back as error text in the tool
   message.
+- `bash` runs each command in `process.cwd()` with the shell, without an
+  allowlist or confirmation.
 - `main.ts` ends with `process.exit(0)`. Piped output can be cut off when the
   exit runs before the write completes.

@@ -42,5 +42,24 @@ export const tools = [
       },
       strict: true
     }
+  },
+  {
+    type: "function",
+    function: {
+      name: ToolName.Bash,
+      description: "Execute a shell command",
+      parameters: {
+        type: "object",
+        properties: {
+          command: {
+            type: "string",
+            description: "The command to execute"
+          }
+        },
+        required: ["command"],
+        additionalProperties: false
+      },
+      strict: true
+    }
   }
 ] satisfies ToolDefinition[];

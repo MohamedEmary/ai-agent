@@ -1,6 +1,5 @@
 import type OpenAI from "openai";
-import { isToolName } from "./tool_handlers.ts";
-import { runTool } from "./run_tool.ts";
+import { isToolName, toolHandlers } from "./tool_handlers";
 
 export function executeToolCall(
   toolCall: OpenAI.ChatCompletionMessageToolCall
@@ -13,7 +12,10 @@ export function executeToolCall(
   }
 
   try {
-    return runTool(toolCall.function.name, toolCall.function.arguments);
+    const handler = toolHandlers[toolCall.function.name];
+    const args = JSON.parse(toolCall.function.arguments);
+    const result = handler(args);
+    return result;
   } catch (err) {
     return err instanceof Error ? err.message : String(err);
   }

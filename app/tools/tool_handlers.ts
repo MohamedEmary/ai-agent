@@ -1,9 +1,9 @@
-import { bash } from "./handlers/bash.ts";
-import { readFile } from "./handlers/read_file.ts";
-import { ToolName, type ToolHandler } from "./types.ts";
-import { writeFile } from "./handlers/write_file.ts";
+import { bash } from "./handlers/bash";
+import { readFile } from "./handlers/read_file";
+import { ToolName, type ToolHandler } from "./types";
+import { writeFile } from "./handlers/write_file";
 
-const toolHandlers: Record<ToolName, ToolHandler> = {
+export const toolHandlers: Record<ToolName, ToolHandler> = {
   [ToolName.ReadFile]: readFile,
   [ToolName.WriteFile]: writeFile,
   [ToolName.Bash]: bash
@@ -11,8 +11,4 @@ const toolHandlers: Record<ToolName, ToolHandler> = {
 
 export function isToolName(value: string): value is ToolName {
   return Object.hasOwn(toolHandlers, value);
-}
-
-export function getToolHandler(toolName: ToolName): ToolHandler {
-  return toolHandlers[toolName];
 }

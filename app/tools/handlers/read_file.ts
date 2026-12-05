@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { resolveInsideWorkspace } from "./resolve_inside_workspace.ts";
+import { resolveInsideWorkspace } from "./resolve_inside_workspace";
 
 export function readFile(args: unknown): string {
   const filePath = (args as { path?: unknown } | null)?.path;

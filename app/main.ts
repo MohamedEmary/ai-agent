@@ -1,6 +1,6 @@
 import OpenAI from "openai";
-import { executeToolCall } from "./tools/execute_tool_call.ts";
-import { tools } from "./tools/tool_definitions.ts";
+import { executeToolCall } from "./tools/execute_tool_call";
+import { tools } from "./tools/tool_definitions";
 
 async function main() {
   const [, , flag, prompt] = process.argv;

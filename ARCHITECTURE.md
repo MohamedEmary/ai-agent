@@ -7,19 +7,17 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 - Language: TypeScript, executed directly by Bun. No build step.
 - Entry: `bun run dev -- -p "<prompt>"` (or `bun run app/main.ts -p "<prompt>"`).
-- Node alternative: Node 22.18 or newer runs `app/main.ts` directly with type
-  stripping, no flags. Add `--env-file=.env` to load local settings.
+- Imports are extensionless. Bun resolves `./foo` to `./foo.ts`.
 
 ## Files
 
 | File                                             | Role                                                                    |
 | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| `app/main.ts`                                    | Entry point. Reads arguments and env, calls the model, runs tool calls. |
+| `app/main.ts`                                    | Entry point. Reads arguments and env, runs the agent loop.              |
 | `app/tools/types.ts`                             | `ToolName` values, `ToolHandler` signature, `ToolDefinition` type.      |
 | `app/tools/tool_definitions.ts`                  | `tools` array sent to the model in each request.                        |
-| `app/tools/tool_handlers.ts`                     | Tool name guard and the handler lookup used by `runTool`.               |
-| `app/tools/run_tool.ts`                          | `runTool`. Parses tool arguments and calls the matching handler.        |
-| `app/tools/execute_tool_call.ts`                 | Answers one model tool call with a result or error text.                |
+| `app/tools/tool_handlers.ts`                     | Tool name guard and the tool handler map.                               |
+| `app/tools/execute_tool_call.ts`                 | Parses one model tool call, runs its handler, returns text.             |
 | `app/tools/handlers/read_file.ts`                | `readFile` handler. Reads one file as UTF-8 text.                       |
 | `app/tools/handlers/write_file.ts`               | `writeFile` handler. Writes UTF-8 text to one file.                     |
 | `app/tools/handlers/bash.ts`                     | `bash` handler. Runs a shell command in the working directory.          |
@@ -32,14 +30,14 @@ sequenceDiagram
   participant Shell
   participant Main as app/main.ts
   participant API as OpenAI API
-  participant Tool as app/tools/handlers/
+  participant Tool as app/tools/
 
   Shell->>Main: -p <prompt>
   loop until the model answers without tool calls
     Main->>API: chat.completions.create(messages, tools)
     API-->>Main: assistant message
     alt message has tool_calls
-      Main->>Tool: runTool(name, arguments)
+      Main->>Tool: executeToolCall(toolCall)
       Tool-->>Main: tool result or error text
       Main->>API: tool message with tool_call_id
     else no tool_calls
@@ -57,8 +55,9 @@ sequenceDiagram
 - `OPENROUTER_MODEL`: optional. Defaults to `anthropic/claude-haiku-4.5`.
 
 Local values live in `.env`. Bun loads it from the current folder.
-`.env` is gitignored. `.env.example` lists the keys; an empty value falls back
-to the default in `app/main.ts`.
+`.env` is gitignored. `.env.example` lists the keys. Empty values for
+`OPENROUTER_BASE_URL` and `OPENROUTER_MODEL` fall back to the defaults in
+`app/main.ts`.
 
 ## Tool design
 
@@ -69,8 +68,9 @@ intersected with `{ function: { name: ToolName } }`.
 so the SDK shape is checked and a name outside `ToolName` fails the type check.
 
 `app/tools/tool_handlers.ts` maps each `ToolName` to its handler. The map is a
-`Record<ToolName, ToolHandler>`, so TypeScript rejects a missing or extra tool,
-and `isToolName` reads the set of valid names from the map with `Object.hasOwn`.
+`Record<ToolName, ToolHandler>`, so TypeScript rejects a missing or extra tool.
+`isToolName` checks a name against the map with `Object.hasOwn`, and
+`executeToolCall` runs the handler with `toolHandlers[name]`.
 
 A new tool needs one entry in `ToolName`, one entry in `tools`, one entry in
 the handler map, and one implementation file in `app/tools/handlers/`.

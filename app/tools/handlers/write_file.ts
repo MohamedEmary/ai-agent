@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { resolveInsideWorkspace } from "./resolve_inside_workspace.ts";
+import { resolveInsideWorkspace } from "./resolve_inside_workspace";
 
 export function writeFile(args: unknown): string {
   const { file_path: filePath, content } = (args ?? {}) as {

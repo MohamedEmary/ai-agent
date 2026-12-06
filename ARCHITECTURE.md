@@ -13,7 +13,11 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 | File                                      | Role                                                                 |
 | ----------------------------------------- | -------------------------------------------------------------------- |
-| `app/main.ts`                             | Entry point. Reads arguments and env, runs the agent loop.           |
+| `app/main.ts`                             | Entry point. Wires config, messages, and the loop, then exits.       |
+| `app/config.ts`                           | Reads the three env values.                                          |
+| `app/read_prompt.ts`                      | Reads the `-p` flag and the prompt from the command line.            |
+| `app/build_messages.ts`                   | Builds the skill system prompt and the first user message.           |
+| `app/agent_loop.ts`                       | Sends messages, runs tool calls, prints the final answer.            |
 | `app/types.ts`                            | Shared types: `Skill`, `ToolName`, `ToolHandler`, `ToolDefinition`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
 | `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
 | `app/helpers/throw_with_prefix.ts`        | Throws an error with a `<name>: <message>` prefix.                   |
@@ -34,35 +38,43 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 sequenceDiagram
   participant Shell
   participant Main as app/main.ts
+  participant Msgs as app/build_messages.ts
+  participant Loop as app/agent_loop.ts
   participant API as OpenAI API
   participant Tool as app/tools/
 
   Shell->>Main: -p <prompt>
+  Main->>Msgs: buildMessages(prompt)
+  Msgs-->>Main: system + user messages
+  Main->>Loop: runAgentLoop(client, model, messages)
   loop until the model answers without tool calls
-    Main->>API: chat.completions.create(messages, tools)
-    API-->>Main: assistant message
+    Loop->>API: chat.completions.create(messages, tools)
+    API-->>Loop: assistant message
     alt message has tool_calls
-      Main->>Tool: executeToolCall(toolCall)
-      Tool-->>Main: tool result or error text
-      Main->>API: tool message with tool_call_id
+      Loop->>Tool: executeToolCall(toolCall)
+      Tool-->>Loop: tool result or error text
+      Loop->>API: tool message with tool_call_id
     else no tool_calls
-      Main->>Shell: print message.content
+      Loop->>Shell: print message.content
     end
   end
 ```
 
 ## Configuration
 
-`app/main.ts` reads three env variables:
+`app/config.ts` reads three env variables:
 
 - `OPENROUTER_API_KEY`: required.
 - `OPENROUTER_BASE_URL`: optional. Defaults to `https://openrouter.ai/api/v1`.
 - `OPENROUTER_MODEL`: optional. Defaults to `anthropic/claude-haiku-4.5`.
 
+`app/read_prompt.ts` reads the `-p` flag and the prompt from the command line,
+and throws when either is missing.
+
 Local values live in `.env`. Bun loads it from the current folder.
 `.env` is gitignored. `.env.example` lists the keys. Empty values for
 `OPENROUTER_BASE_URL` and `OPENROUTER_MODEL` fall back to the defaults in
-`app/main.ts`.
+`app/config.ts`.
 
 ## Skills
 

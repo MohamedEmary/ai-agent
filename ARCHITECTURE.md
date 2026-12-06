@@ -14,10 +14,13 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | File                                      | Role                                                                 |
 | ----------------------------------------- | -------------------------------------------------------------------- |
 | `app/main.ts`                             | Entry point. Reads arguments and env, runs the agent loop.           |
-| `app/types.ts`                            | Shared types: `ToolName`, `ToolHandler`, `ToolDefinition`.  |
+| `app/types.ts`                            | Shared types: `Skill`, `ToolName`, `ToolHandler`, `ToolDefinition`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
 | `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
 | `app/helpers/throw_with_prefix.ts`        | Throws an error with a `<name>: <message>` prefix.                   |
+| `app/helpers/log_with_prefix.ts`          | Prints a message with a `<name>: <message>` prefix to stderr.        |
 | `app/helpers/resolve_inside_workspace.ts` | Rejects paths outside the workspace root.                            |
+| `app/skills/load_skills.ts`               | Reads `.claude/skills/*/SKILL.md` front-matter into `Skill` objects. |
+| `app/skills/load_skills_prompt.ts`        | Loads skills, builds the system prompt text, or returns `null`.      |
 | `app/tools/tool_definitions.ts`           | `tools` array sent to the model in each request.                     |
 | `app/tools/tool_handlers.ts`              | Tool name guard and the tool handler map.                            |
 | `app/tools/execute_tool_call.ts`          | Parses one model tool call, runs its handler, returns text.          |
@@ -61,15 +64,44 @@ Local values live in `.env`. Bun loads it from the current folder.
 `OPENROUTER_BASE_URL` and `OPENROUTER_MODEL` fall back to the defaults in
 `app/main.ts`.
 
+## Skills
+
+Skills are discovered once at startup by `app/skills/load_skills.ts` with
+`Bun.Glob`. The pattern `.claude/skills/*/SKILL.md` is relative to the working
+directory, one level deep, and follows symlinked folders. A file counts as a
+skill only when it starts with a `---` front-matter block that
+`Bun.YAML.parse` accepts and that has non-empty string `name` and `description`
+fields. A missing directory yields no skills. A broken skill file throws an
+error naming its folder; `app/skills/load_skills.ts` catches it per file, writes
+it to stderr, and keeps reading the rest. Good skills still load.
+
+`app/skills/load_skills_prompt.ts` joins the skills as
+`- <name> (<path>): <description>` bullets under a
+`You have access to the following skills:` heading, and returns
+`null` when there is nothing to add. `app/main.ts` adds that text as one `system`
+message before the user prompt. When no skill loads, no system message is added.
+
+Each `Skill` keeps the `SKILL.md` path it was read from, so a later stage can
+read the body again without rebuilding the path from the name. The catalog
+carries names, descriptions, and paths only. There is no tool to load a skill
+body yet.
+
 ## Error messages
 
-`app/helpers/throw_with_prefix.ts` builds every runtime error message. The
-shape is `<context>: <message>`. Tools use `tools.<tool name>`, for example
-`tools.read_file: expected { path: string }`.
+`app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` build
+every runtime error message. The shape is `<context>: <message>`. Tools use
+`tools.<tool name>`, for example `tools.read_file: expected { path: string }`.
+Skills use `skills.<skill folder>`, for example `skills.bad: no front-matter`.
+A failure outside one skill, such as the glob itself, uses `skills`.
+`app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, and `LogPrefix`.
+`ThrowPrefix` is the two specific forms, and `LogPrefix` adds the plain `skills`
+context that only the logger uses. A typo in any prefix fails the type check.
 
 Tool failures go back to the model as tool message text, so the loop continues.
-Skills failures are caught in `app/main.ts`, printed to stderr, and the run
-continues without skills.
+Skill failures are caught per file in `app/skills/load_skills.ts` and printed to
+stderr, so the rest of the skills keep loading. A failure of `loadSkills` itself
+is caught in `app/skills/load_skills_prompt.ts` and the agent starts without
+skills.
 
 ## Tool design
 

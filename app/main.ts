@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { loadSkillsPrompt } from "./skills/load_skills_prompt";
 import { executeToolCall } from "./tools/execute_tool_call";
 import { tools } from "./tools/tool_definitions";
 
@@ -24,9 +25,14 @@ async function main() {
     baseURL
   });
 
-  const messages: OpenAI.ChatCompletionMessageParam[] = [
-    { role: "user", content: prompt }
-  ];
+  const messages: OpenAI.ChatCompletionMessageParam[] = [];
+
+  const skillsPrompt = loadSkillsPrompt();
+  if (skillsPrompt) {
+    messages.push({ role: "system", content: skillsPrompt });
+  }
+
+  messages.push({ role: "user", content: prompt });
 
   while (true) {
     const response = await client.chat.completions.create({

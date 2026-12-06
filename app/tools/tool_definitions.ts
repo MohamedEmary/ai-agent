@@ -1,4 +1,4 @@
-import { ToolName, type ToolDefinition } from "./types";
+import { ToolName, type ToolDefinition } from "../types";
 
 export const tools = [
   {

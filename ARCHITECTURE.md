@@ -14,9 +14,10 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | File                                      | Role                                                                 |
 | ----------------------------------------- | -------------------------------------------------------------------- |
 | `app/main.ts`                             | Entry point. Reads arguments and env, runs the agent loop.           |
+| `app/types.ts`                            | Shared types: `ToolName`, `ToolHandler`, `ToolDefinition`.  |
 | `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
+| `app/helpers/throw_with_prefix.ts`        | Throws an error with a `<name>: <message>` prefix.                   |
 | `app/helpers/resolve_inside_workspace.ts` | Rejects paths outside the workspace root.                            |
-| `app/tools/types.ts`                      | `ToolName` values, `ToolHandler` signature, `ToolDefinition` type.   |
 | `app/tools/tool_definitions.ts`           | `tools` array sent to the model in each request.                     |
 | `app/tools/tool_handlers.ts`              | Tool name guard and the tool handler map.                            |
 | `app/tools/execute_tool_call.ts`          | Parses one model tool call, runs its handler, returns text.          |
@@ -60,9 +61,19 @@ Local values live in `.env`. Bun loads it from the current folder.
 `OPENROUTER_BASE_URL` and `OPENROUTER_MODEL` fall back to the defaults in
 `app/main.ts`.
 
+## Error messages
+
+`app/helpers/throw_with_prefix.ts` builds every runtime error message. The
+shape is `<context>: <message>`. Tools use `tools.<tool name>`, for example
+`tools.read_file: expected { path: string }`.
+
+Tool failures go back to the model as tool message text, so the loop continues.
+Skills failures are caught in `app/main.ts`, printed to stderr, and the run
+continues without skills.
+
 ## Tool design
 
-`app/tools/types.ts` holds `ToolDefinition`: the OpenAI function tool interface
+`app/types.ts` holds `ToolDefinition`: the OpenAI function tool interface
 intersected with `{ function: { name: ToolName } }`.
 
 `app/tools/tool_definitions.ts` lists the tools as `satisfies ToolDefinition[]`,

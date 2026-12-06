@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
-import { errorMessage } from "../../helpers/error_message";
 import { resolveInsideWorkspace } from "../../helpers/resolve_inside_workspace";
+import { throwWithPrefix } from "../../helpers/throw_with_prefix";
 
 export function writeFile(args: unknown): string {
   const { file_path: filePath, content } = (args ?? {}) as {
@@ -9,7 +9,10 @@ export function writeFile(args: unknown): string {
   };
 
   if (typeof filePath !== "string" || typeof content !== "string") {
-    throw new Error("write_file: expected { file_path: string, content: string }");
+    throwWithPrefix(
+      "tools.write_file",
+      "expected { file_path: string, content: string }"
+    );
   }
 
   const target = resolveInsideWorkspace(filePath);
@@ -17,7 +20,7 @@ export function writeFile(args: unknown): string {
   try {
     writeFileSync(target, content, "utf8");
   } catch (err) {
-    throw new Error(`write_file: ${errorMessage(err)}`);
+    throwWithPrefix("tools.write_file", err);
   }
 
   return `Wrote ${content.length} characters to ${filePath}`;

@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
+import { throwWithPrefix } from "../../helpers/throw_with_prefix";
 
 export function bash(args: unknown): string {
   const command = (args as { command?: unknown } | null)?.command;
   if (typeof command !== "string") {
-    throw new Error("bash: expected { command: string }");
+    throwWithPrefix("tools.bash", "expected { command: string }");
   }
 
   // Run the command through the shell in the current workspace and capture its output.
@@ -16,7 +17,7 @@ export function bash(args: unknown): string {
   });
 
   if (result.error) {
-    throw new Error(`bash: ${result.error.message}`);
+    throwWithPrefix("tools.bash", result.error);
   }
 
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;

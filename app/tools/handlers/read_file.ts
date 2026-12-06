@@ -8,11 +8,9 @@ export function readFile(args: unknown): string {
     throwWithPrefix("tools.read_file", "expected { path: string }");
   }
 
-  const target = resolveInsideWorkspace(filePath);
-
   try {
-    const data = readFileSync(target, "utf8");
-    return data;
+    const target = resolveInsideWorkspace(filePath);
+    return readFileSync(target, "utf8");
   } catch (err) {
     throwWithPrefix("tools.read_file", err);
   }

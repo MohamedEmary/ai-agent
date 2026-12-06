@@ -15,9 +15,8 @@ export function writeFile(args: unknown): string {
     );
   }
 
-  const target = resolveInsideWorkspace(filePath);
-
   try {
+    const target = resolveInsideWorkspace(filePath);
     writeFileSync(target, content, "utf8");
   } catch (err) {
     throwWithPrefix("tools.write_file", err);

@@ -6,17 +6,16 @@ export function executeToolCall(
   toolCall: OpenAI.ChatCompletionMessageToolCall
 ): string {
   if (toolCall.type !== "function") {
-    return "Error: unsupported tool call type";
+    return "tools: unsupported tool call type";
   }
   if (!isToolName(toolCall.function.name)) {
-    return `Error: unknown tool "${toolCall.function.name}"`;
+    return `tools: unknown tool "${toolCall.function.name}"`;
   }
 
   try {
     const handler = toolHandlers[toolCall.function.name];
     const args = JSON.parse(toolCall.function.arguments);
-    const result = handler(args);
-    return result;
+    return handler(args);
   } catch (err) {
     return errorMessage(err);
   }

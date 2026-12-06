@@ -11,17 +11,18 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 ## Files
 
-| File                                             | Role                                                                    |
-| ------------------------------------------------ | ----------------------------------------------------------------------- |
-| `app/main.ts`                                    | Entry point. Reads arguments and env, runs the agent loop.              |
-| `app/tools/types.ts`                             | `ToolName` values, `ToolHandler` signature, `ToolDefinition` type.      |
-| `app/tools/tool_definitions.ts`                  | `tools` array sent to the model in each request.                        |
-| `app/tools/tool_handlers.ts`                     | Tool name guard and the tool handler map.                               |
-| `app/tools/execute_tool_call.ts`                 | Parses one model tool call, runs its handler, returns text.             |
-| `app/tools/handlers/read_file.ts`                | `readFile` handler. Reads one file as UTF-8 text.                       |
-| `app/tools/handlers/write_file.ts`               | `writeFile` handler. Writes UTF-8 text to one file.                     |
-| `app/tools/handlers/bash.ts`                     | `bash` handler. Runs a shell command in the working directory.          |
-| `app/tools/handlers/resolve_inside_workspace.ts` | Rejects paths outside the workspace root.                               |
+| File                                      | Role                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `app/main.ts`                             | Entry point. Reads arguments and env, runs the agent loop.           |
+| `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
+| `app/helpers/resolve_inside_workspace.ts` | Rejects paths outside the workspace root.                            |
+| `app/tools/types.ts`                      | `ToolName` values, `ToolHandler` signature, `ToolDefinition` type.   |
+| `app/tools/tool_definitions.ts`           | `tools` array sent to the model in each request.                     |
+| `app/tools/tool_handlers.ts`              | Tool name guard and the tool handler map.                            |
+| `app/tools/execute_tool_call.ts`          | Parses one model tool call, runs its handler, returns text.          |
+| `app/tools/handlers/read_file.ts`         | `readFile` handler. Reads one file as UTF-8 text.                    |
+| `app/tools/handlers/write_file.ts`        | `writeFile` handler. Writes UTF-8 text to one file.                  |
+| `app/tools/handlers/bash.ts`              | `bash` handler. Runs a shell command in the working directory.       |
 
 ## Request flow
 

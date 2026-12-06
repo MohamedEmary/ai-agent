@@ -1,4 +1,5 @@
 import type OpenAI from "openai";
+import { errorMessage } from "../helpers/error_message";
 import { isToolName, toolHandlers } from "./tool_handlers";
 
 export function executeToolCall(
@@ -17,6 +18,6 @@ export function executeToolCall(
     const result = handler(args);
     return result;
   } catch (err) {
-    return err instanceof Error ? err.message : String(err);
+    return errorMessage(err);
   }
 }

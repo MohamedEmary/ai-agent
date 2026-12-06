@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
-import { resolveInsideWorkspace } from "./resolve_inside_workspace";
+import { errorMessage } from "../../helpers/error_message";
+import { resolveInsideWorkspace } from "../../helpers/resolve_inside_workspace";
 
 export function writeFile(args: unknown): string {
   const { file_path: filePath, content } = (args ?? {}) as {
@@ -16,8 +17,7 @@ export function writeFile(args: unknown): string {
   try {
     writeFileSync(target, content, "utf8");
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`write_file: ${message}`);
+    throw new Error(`write_file: ${errorMessage(err)}`);
   }
 
   return `Wrote ${content.length} characters to ${filePath}`;

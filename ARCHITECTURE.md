@@ -86,7 +86,8 @@ Local values live in `.env`. Bun loads it from the current folder.
 
 Skills are discovered once at startup by `app/skills/load_skills.ts` with
 `Bun.Glob`. The pattern `.claude/skills/*/SKILL.md` is relative to the working
-directory, one level deep, and follows symlinked folders. A file counts as a
+directory, one level deep, follows symlinked folders, and sets `dot: true`
+because Bun 1.3 skips dot-directories by default. A file counts as a
 skill only when it starts with a `---` front-matter block that
 `Bun.YAML.parse` accepts and that has non-empty string `name` and `description`
 fields. A missing directory yields no skills. A broken skill file throws an

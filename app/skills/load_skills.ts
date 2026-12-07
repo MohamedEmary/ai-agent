@@ -11,7 +11,7 @@ export function loadSkills(): Skill[] {
   const skills: Skill[] = [];
   try {
     // iterable of paths to SKILL.md files
-    for (const path of pattern.scanSync({ followSymlinks: true })) {
+    for (const path of pattern.scanSync({ dot: true, followSymlinks: true })) {
       try {
         skills.push(loadSkill(path));
       } catch (err) {

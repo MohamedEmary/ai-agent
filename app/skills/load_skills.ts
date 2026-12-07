@@ -1,20 +1,27 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { errorMessage } from "../helpers/error_message";
+import { logWithPrefix } from "../helpers/log_with_prefix";
 import { throwWithPrefix } from "../helpers/throw_with_prefix";
+import { parseFrontMatter, type SkillFile } from "./parse_front_matter";
 import type { Skill, SkillPrefix } from "../types";
-
-const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
 export function loadSkills(): Skill[] {
   const pattern = new Bun.Glob(".claude/skills/*/SKILL.md");
   const skills: Skill[] = [];
-  for (const path of pattern.scanSync({ followSymlinks: true })) {
-    try {
-      skills.push(loadSkill(path));
-    } catch (err) {
-      console.error(errorMessage(err));
+  try {
+    // iterable of paths to SKILL.md files
+    for (const path of pattern.scanSync({ followSymlinks: true })) {
+      try {
+        skills.push(loadSkill(path));
+      } catch (err) {
+        // Failing to load a skill shouldn't prevent loading other skills
+        console.error(errorMessage(err)); // loadSkill error messages already has a prefix
+      }
     }
+  } catch (err) {
+    // Failing to load skills shouldn't prevent the agent from running
+    logWithPrefix("skills", err);
   }
   return skills;
 }
@@ -29,19 +36,17 @@ function loadSkill(path: string): Skill {
     throwWithPrefix(prefix, err);
   }
 
-  const match = FRONT_MATTER.exec(content);
-  if (!match) {
-    throwWithPrefix(prefix, "no front-matter");
-  }
-
-  let frontMatter: unknown;
+  let parsed: SkillFile | null;
   try {
-    frontMatter = Bun.YAML.parse(match[1]);
+    parsed = parseFrontMatter(content);
   } catch (err) {
     throwWithPrefix(prefix, err);
   }
+  if (!parsed) {
+    throwWithPrefix(prefix, "no front-matter");
+  }
 
-  const { name, description } = (frontMatter ?? {}) as Partial<Skill>;
+  const { name, description } = (parsed.frontMatter ?? {}) as Partial<Skill>;
   if (
     typeof name !== "string" ||
     !name.trim() ||

@@ -1,0 +1,17 @@
+// Opening --- line, the YAML block in group 1, a closing --- line,
+// then an optional newline. `[\s\S]` lets the YAML span newlines.
+const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+
+export type SkillFile = {
+  frontMatter: unknown;
+  body: string;
+};
+
+export function parseFrontMatter(content: string): SkillFile | null {
+  const match = FRONT_MATTER.exec(content);
+  if (!match) return null;
+  return {
+    frontMatter: Bun.YAML.parse(match[1]),
+    body: content.slice(match[0].length)
+  };
+}

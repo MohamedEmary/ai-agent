@@ -140,12 +140,15 @@ flowchart LR
 slash command is one more branch in `runSlashCommand`, after the skill branch, so
 a name in both always resolves to the skill.
 
-When a skill resolves, `invokeSkill` substitutes `$ARGUMENTS` in the body with
-the user text after the command name, replacing every occurrence. When the body
-has no `$ARGUMENTS`, the user text is appended to the body as a second paragraph.
-With no text after the name, the message is the body alone. Indexed placeholders
-such as `$0` are not substituted. Text before the invocation is not part of a
-command and goes through as the raw prompt.
+When a skill resolves, `invokeSkill` substitutes placeholders in the body.
+`$ARGUMENTS` becomes all user text after the command name. `$ARGUMENTS[0]`,
+`$ARGUMENTS[1]`, and so on become the word at that zero-based position. `$0`,
+`$1`, and so on are shorthand for the same positions. A missing word becomes an
+empty string. All substitutions happen in one pass, so user text is never
+re-substituted. When the body has no placeholder, the user text is appended as a
+second paragraph. With no text after the name, the message is the body alone.
+Text before the invocation is not part of a command and goes through as the raw
+prompt.
 ## Error messages
 
 `app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` build

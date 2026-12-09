@@ -21,7 +21,19 @@ export function invokeSkill(skills: Skill[], name: string, promptRest: string): 
   }
 }
 
+// Group 1: index inside `$ARGUMENTS[n]`. Group 2: index in shorthand `$n`.
+// `g` replaces every placeholder in one pass, so user text is not rescanned.
+const PLACEHOLDER = /\$ARGUMENTS\[(\d+)\]|\$ARGUMENTS|\$(\d+)/g;
+
 function withArgs(skillBody: string, promptRest: string): string {
-  if (skillBody.includes("$ARGUMENTS")) return skillBody.replaceAll("$ARGUMENTS", promptRest);
-  return promptRest ? `${skillBody}\n\n${promptRest}` : skillBody;
+  const args = promptRest.trim();
+
+  if (!skillBody.match(PLACEHOLDER)) {
+    return args ? `${skillBody}\n\n${args}` : skillBody;
+  }
+
+  const promptWords = args ? args.split(/\s+/) : [];
+  return skillBody.replace(PLACEHOLDER, (match, matchGroup1: string | undefined, matchGroup2: string | undefined) =>
+    match === "$ARGUMENTS" ? args : promptWords[Number(matchGroup1 ?? matchGroup2)] ?? "",
+  );
 }

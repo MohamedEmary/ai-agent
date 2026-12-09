@@ -12,9 +12,15 @@ export function executeToolCall(
     return `tools: unknown tool "${toolCall.function.name}"`;
   }
 
+  let args: unknown;
+  try {
+    args = JSON.parse(toolCall.function.arguments);
+  } catch (err) {
+    return `tools.${toolCall.function.name}: invalid arguments: ${errorMessage(err)}`;
+  }
+
   try {
     const handler = toolHandlers[toolCall.function.name];
-    const args = JSON.parse(toolCall.function.arguments);
     return handler(args);
   } catch (err) {
     return errorMessage(err);

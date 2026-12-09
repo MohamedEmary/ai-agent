@@ -14,11 +14,14 @@ export async function runAgentLoop(
       tools
     });
 
-    messages.push(response.choices[0].message);
-    const toolCalls = response.choices[0].message.tool_calls;
+    const message = response.choices[0]?.message;
+    if (!message) throw new Error("agent: empty choices in model response");
+
+    messages.push(message);
+    const toolCalls = message.tool_calls;
 
     if (!toolCalls?.length) {
-      console.log(response.choices[0].message.content);
+      console.log(message.content);
       break;
     }
 

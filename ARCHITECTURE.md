@@ -153,7 +153,7 @@ prompt.
 
 `app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` build
 every runtime error message. The shape is `<context>: <message>`. Tools use
-`tools.<tool name>`, for example `tools.read_file: expected { path: string }`.
+`tools.<tool name>`, for example `tools.read_file: expected { file_path: string }`.
 Skills use `skills.<skill folder>`, for example `skills.bad: no front-matter`.
 A failure outside one skill, such as the glob itself, uses `skills`.
 `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, and `LogPrefix`.

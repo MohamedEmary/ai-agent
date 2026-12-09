@@ -9,12 +9,12 @@ export const tools = [
       parameters: {
         type: "object",
         properties: {
-          path: {
+          file_path: {
             type: "string",
             description: "File path relative to the workspace root"
           }
         },
-        required: ["path"],
+        required: ["file_path"],
         additionalProperties: false
       },
       strict: true

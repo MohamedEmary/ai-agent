@@ -22,11 +22,14 @@ export function bash(args: unknown): string {
 
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
 
-  if (result.status !== 0) {
-    return [output.trimEnd(), `Exit code: ${result.status}`]
-      .filter((part) => part.length > 0)
-      .join("\n");
-  }
+  if (result.status === 0) return output; // successful operation
 
-  return output;
+  // A process killed by a signal has a null status; report the signal instead.
+  const reason =
+    result.status === null
+      ? `Signal: ${result.signal}`
+      : `Exit code: ${result.status}`;
+  return [output.trimEnd(), reason]
+    .filter((part) => part.length > 0)
+    .join("\n");
 }

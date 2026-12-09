@@ -26,7 +26,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/skills/load_skills.ts`               | Reads `.claude/skills/*/SKILL.md` front-matter into `Skill` objects. |
 | `app/skills/build_skills_prompt.ts`       | Builds the system prompt text from a catalog, or returns `null`.     |
 | `app/skills/invoke_skill.ts`              | Returns a skill body by front-matter name, or `null`.                |
-| `app/skills/parse_front_matter.ts`        | Parses a `SKILL.md` into its front matter and body.                  |
+| `app/skills/parse_skill_front_matter.ts`  | Parses a `SKILL.md` into its front matter and skill body.            |
 | `app/slash_commands/parse_slash_command.ts` | Reads the leading `/command` and the prompt text after it.        |
 | `app/slash_commands/run_slash_command.ts` | Dispatches a parsed command to the resolver that handles it.         |
 | `app/tools/tool_definitions.ts`           | `tools` array sent to the model in each request.                     |

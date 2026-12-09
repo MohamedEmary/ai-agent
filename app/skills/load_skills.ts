@@ -3,7 +3,7 @@ import { basename, dirname } from "node:path";
 import { errorMessage } from "../helpers/error_message";
 import { logWithPrefix } from "../helpers/log_with_prefix";
 import { throwWithPrefix } from "../helpers/throw_with_prefix";
-import { parseFrontMatter, type SkillFile } from "./parse_front_matter";
+import { parseSkillFrontMatter, type SkillFile } from "./parse_skill_front_matter";
 import type { Skill, SkillPrefix } from "../types";
 
 export function loadSkills(): Skill[] {
@@ -38,7 +38,7 @@ function loadSkill(path: string): Skill {
 
   let parsed: SkillFile | null;
   try {
-    parsed = parseFrontMatter(content);
+    parsed = parseSkillFrontMatter(content);
   } catch (err) {
     throwWithPrefix(prefix, err);
   }

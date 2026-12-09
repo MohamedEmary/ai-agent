@@ -23,8 +23,8 @@ function resolvePrompt(prompt: string, skills: Skill[]): string {
   if (!prompt.startsWith("/")) return prompt;
 
   const parsedObj = parseSlashCommand(prompt);
-  const skillBody = parsedObj ? runSlashCommand(skills, parsedObj.name) : null;
-  if (!parsedObj || !skillBody) return prompt; // parser rejected or no skill body
+  const slashCommandOutput = parsedObj ? runSlashCommand(skills, parsedObj.name, parsedObj.prompt) : null;
+  if (!parsedObj || !slashCommandOutput) return prompt; // parser rejected or no skill body
 
-  return parsedObj.prompt ? `${skillBody}\n\n${parsedObj.prompt}` : skillBody;
+  return slashCommandOutput;
 }

@@ -140,10 +140,11 @@ flowchart LR
 slash command is one more branch in `runSlashCommand`, after the skill branch, so
 a name in both always resolves to the skill.
 
-When a skill resolves, the user text after the command name is appended to the
-body as a second paragraph. With no text after the name, the message is the body
-alone. Placeholders such as `$ARGUMENTS` and `$0` are not substituted yet, so
-they reach the model as written. Text before the invocation is not part of a
+When a skill resolves, `invokeSkill` substitutes `$ARGUMENTS` in the body with
+the user text after the command name, replacing every occurrence. When the body
+has no `$ARGUMENTS`, the user text is appended to the body as a second paragraph.
+With no text after the name, the message is the body alone. Indexed placeholders
+such as `$0` are not substituted. Text before the invocation is not part of a
 command and goes through as the raw prompt.
 ## Error messages
 

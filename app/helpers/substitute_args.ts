@@ -1,0 +1,21 @@
+// Group 1: index inside `$ARGUMENTS[n]`. Group 2: index in shorthand `$n`.
+// `g` replaces every placeholder in one pass, so user text is not rescanned.
+const PLACEHOLDER = /\$ARGUMENTS\[(\d+)\]|\$ARGUMENTS|\$(\d+)/g;
+
+export function substituteArgs(body: string, args: string): string {
+  const trimmed = args.trim();
+  const words = trimmed ? trimmed.split(/\s+/) : [];
+  let hasPlaceholder = false;
+
+  const replaced = body.replace(
+    PLACEHOLDER,
+    (match, group1: string | undefined, group2: string | undefined) => {
+      hasPlaceholder = true;
+      if (match === "$ARGUMENTS") return trimmed;
+      return words[Number(group1 ?? group2)] ?? "";
+    }
+  );
+
+  if (hasPlaceholder) return replaced;
+  return trimmed ? `${body}\n\n${trimmed}` : body;
+}

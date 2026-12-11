@@ -4,6 +4,8 @@ export type Skill = {
   path: string;
 };
 
+export type CommandResolver = (name: string) => string | null;
+
 export type ToolPrefix = "tools" | `tools.${string}`;
 export type SkillPrefix = `skills.${string}`;
 export type ThrowPrefix = ToolPrefix | SkillPrefix;

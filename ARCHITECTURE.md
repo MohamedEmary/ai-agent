@@ -18,23 +18,24 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/read_prompt.ts`                      | Reads the `-p` flag and the prompt from the command line.            |
 | `app/build_messages.ts`                   | Turns a prompt and a skill catalog into the first messages.          |
 | `app/agent_loop.ts`                       | Sends messages, runs tool calls, prints the final answer.            |
-| `app/types.ts`                            | Shared types: `Skill`, `ToolName`, `ToolHandler`, `ToolDefinition`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
+| `app/types.ts`                            | Shared types: `Skill`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
 | `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
 | `app/helpers/throw_with_prefix.ts`        | Throws an error with a `<name>: <message>` prefix.                   |
 | `app/helpers/log_with_prefix.ts`          | Prints a message with a `<name>: <message>` prefix to stderr.        |
-| `app/helpers/resolve_inside_workspace.ts` | Rejects paths outside the workspace root.                            |
+| `app/helpers/resolve_inside_workspace.ts` | Resolves a path relative to `workspaceRoot` and rejects escapes.     |
 | `app/skills/load_skills.ts`               | Reads `.claude/skills/*/SKILL.md` front-matter into `Skill` objects. |
 | `app/skills/build_skills_prompt.ts`       | Builds the system prompt text from a catalog, or returns `null`.     |
 | `app/skills/invoke_skill.ts`              | Returns a skill body by front-matter name, or `null`.                |
 | `app/skills/parse_skill_front_matter.ts`  | Parses a `SKILL.md` into its front matter and skill body.            |
 | `app/slash_commands/parse_slash_command.ts` | Reads the leading `/command` and the prompt text after it.        |
 | `app/slash_commands/run_slash_command.ts` | Dispatches a parsed command to the resolver that handles it.         |
-| `app/tools/tool_definitions.ts`           | `tools` array sent to the model in each request.                     |
-| `app/tools/tool_handlers.ts`              | Tool name guard and the tool handler map.                            |
-| `app/tools/execute_tool_call.ts`          | Parses one model tool call, runs its handler, returns text.          |
-| `app/tools/handlers/read_file.ts`         | `readFile` handler. Reads one file as UTF-8 text.                    |
-| `app/tools/handlers/write_file.ts`        | `writeFile` handler. Writes UTF-8 text to one file.                  |
-| `app/tools/handlers/bash.ts`              | `bash` handler. Runs a shell command in the working directory.       |
+| `app/tools/types.ts`                      | Tool plugin contract: `Tool`, `ToolContext`, `ToolParameters`, `ToolRegistry`. |
+| `app/tools/registry.ts`                   | `createToolRegistry`: builds definitions and runs tool calls safely. |
+| `app/tools/parse_string_args.ts`          | Shared string-argument validator for tool plugins.                   |
+| `app/tools/builtin_tools.ts`              | Lists all built-in tool plugins registered at startup.               |
+| `app/tools/builtin/read_file.ts`          | `read_file` plugin: schema + workspace-scoped UTF-8 reader.          |
+| `app/tools/builtin/write_file.ts`         | `write_file` plugin: schema + workspace-scoped UTF-8 writer.         |
+| `app/tools/builtin/bash.ts`               | `bash` plugin: schema + workspace-scoped shell runner.               |
 
 ## Request flow
 
@@ -48,15 +49,15 @@ sequenceDiagram
   participant Tool as app/tools/
 
   Shell->>Main: -p <prompt>
-  Main->>Main: readConfig(), readPrompt(), loadSkills()
+  Main->>Main: readConfig(), readPrompt(), loadSkills(), createToolRegistry()
   Main->>Msgs: buildMessages(prompt, skills)
   Msgs-->>Main: system + user messages
-  Main->>Loop: runAgentLoop(client, model, messages)
+  Main->>Loop: runAgentLoop(client, model, messages, toolRegistry)
   loop until the model answers without tool calls
     Loop->>API: chat.completions.create(messages, tools)
     API-->>Loop: assistant message
     alt message has tool_calls
-      Loop->>Tool: executeToolCall(toolCall)
+      Loop->>Tool: toolRegistry.execute(toolCall)
       Tool-->>Loop: tool result or error text
       Loop->>API: tool message with tool_call_id
     else no tool_calls
@@ -151,14 +152,19 @@ Text before the invocation is not part of a command and goes through as the raw
 prompt.
 ## Error messages
 
-`app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` build
-every runtime error message. The shape is `<context>: <message>`. Tools use
-`tools.<tool name>`, for example `tools.read_file: expected { file_path: string }`.
-Skills use `skills.<skill folder>`, for example `skills.bad: no front-matter`.
-A failure outside one skill, such as the glob itself, uses `skills`.
-`app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, and `LogPrefix`.
-`ThrowPrefix` is the two specific forms, and `LogPrefix` adds the plain `skills`
-context that only the logger uses. A typo in any prefix fails the type check.
+`app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` format
+prefixed errors, with `throwWithPrefix` used for both tool startup errors
+(`tools`) and skill errors (`skills.<skill folder>`). Meanwhile,
+`app/tools/registry.ts` formats runtime tool call failures (`tools` /
+`tools.<tool name>`) as return strings at the tool-execution boundary. The
+shape is `<context>: <message>`. Registry-level errors use `tools`, tool
+execution failures use `tools.<tool name>` (for example
+`tools.read_file: expected { file_path: string }`), and skills use
+`skills.<skill folder>` (for example `skills.bad: no front-matter`). A failure
+outside one skill, such as the glob itself, uses `skills`. `app/types.ts`
+defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | SkillPrefix`),
+and `LogPrefix` (`ThrowPrefix | "skills"`), so a typo in any prefix fails the
+type check.
 
 Tool failures go back to the model as tool message text, so the loop continues.
 Skill failures are caught per file in `app/skills/load_skills.ts` and printed to
@@ -167,19 +173,21 @@ caught in `loadSkills` and the agent starts without skills.
 
 ## Tool design
 
-`app/types.ts` holds `ToolDefinition`: the OpenAI function tool interface
-intersected with `{ function: { name: ToolName } }`.
+`app/tools/types.ts` holds the `Tool` plugin interface (`name`, `description`,
+`parameters`, optional `strict`, and `execute(args, ctx)`), `ToolContext`
+(`{ workspaceRoot }`), and `ToolRegistry`.
 
-`app/tools/tool_definitions.ts` lists the tools as `satisfies ToolDefinition[]`,
-so the SDK shape is checked and a name outside `ToolName` fails the type check.
+Each tool lives in one self-contained module under `app/tools/builtin/` with its
+JSON schema, argument validation (`parseStringArgs`), and execution logic
+co-located. `app/tools/builtin_tools.ts` exports the `builtinTools` list.
 
-`app/tools/tool_handlers.ts` maps each `ToolName` to its handler. The map is a
-`Record<ToolName, ToolHandler>`, so TypeScript rejects a missing or extra tool.
-`isToolName` checks a name against the map with `Object.hasOwn`, and
-`executeToolCall` runs the handler with `toolHandlers[name]`.
+`app/tools/registry.ts` exports `createToolRegistry(tools, context)`. It
+rejects duplicate tool names at startup, builds `definitions` for the model,
+and exposes `execute(toolCall)`, which handles lookup via `Map`, `JSON.parse` of
+arguments, and centralized `tools.<name>: <message>` error catching.
 
-A new tool needs one entry in `ToolName`, one entry in `tools`, one entry in
-the handler map, and one implementation file in `app/tools/handlers/`.
+A new tool needs one plugin file in `app/tools/builtin/` and one entry in
+`builtinTools`.
 
 ## Current state
 
@@ -190,7 +198,7 @@ the handler map, and one implementation file in `app/tools/handlers/`.
 - Every tool call is answered, including unknown names and handler failures, so
   the loop always continues. Failures come back as error text in the tool
   message.
-- `bash` runs each command in `process.cwd()` with the shell, without an
-  allowlist or confirmation.
+- `bash` runs each command in `ToolContext.workspaceRoot` (`process.cwd()` from
+  `main.ts`) with the shell, without an allowlist or confirmation.
 - `main.ts` ends with `process.exit(0)`. Piped output can be cut off when the
   exit runs before the write completes.

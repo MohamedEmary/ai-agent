@@ -1,17 +1,17 @@
 import type OpenAI from "openai";
-import { executeToolCall } from "./tools/execute_tool_call";
-import { tools } from "./tools/tool_definitions";
+import type { ToolRegistry } from "./tools/types";
 
 export async function runAgentLoop(
   client: OpenAI,
   model: string,
-  messages: OpenAI.ChatCompletionMessageParam[]
+  messages: OpenAI.ChatCompletionMessageParam[],
+  toolRegistry: ToolRegistry
 ): Promise<void> {
   while (true) {
     const response = await client.chat.completions.create({
       model,
       messages,
-      tools
+      tools: toolRegistry.definitions
     });
 
     const message = response.choices[0]?.message;
@@ -29,7 +29,7 @@ export async function runAgentLoop(
       messages.push({
         role: "tool",
         tool_call_id: toolCall.id,
-        content: executeToolCall(toolCall)
+        content: toolRegistry.execute(toolCall)
       });
     }
   }

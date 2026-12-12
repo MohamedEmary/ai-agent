@@ -92,9 +92,10 @@ directory, one level deep, follows symlinked folders, and sets `dot: true`
 because Bun 1.3 skips dot-directories by default. A file counts as a
 skill only when it starts with a `---` front-matter block that
 `Bun.YAML.parse` accepts and that has non-empty string `name` and `description`
-fields. A missing directory yields no skills. A broken skill file throws an
-error naming its folder; `app/skills/load_skills.ts` catches it per file, writes
-it to stderr, and keeps reading the rest. Good skills still load.
+fields. A missing directory yields no skills. A broken skill file throws a plain error;
+`app/skills/load_skills.ts` catches it per file, logs it to stderr with its
+`skills.<folder>` prefix via `logWithPrefix`, and keeps reading the rest. Good
+skills still load.
 
 `app/skills/build_skills_prompt.ts` joins the skills as
 `- <name> (<path>): <description>` bullets under a
@@ -161,9 +162,11 @@ as the raw prompt.
 ## Error messages
 
 `app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` format
-prefixed errors, with `throwWithPrefix` used for both tool startup errors
-(`tools`) and skill errors (`skills.<skill folder>`). Meanwhile,
-`app/tools/registry.ts` formats runtime tool call failures (`tools` /
+prefixed errors: `throwWithPrefix` is used for prefixed startup throws (`tools`
+in `app/tools/registry.ts`), while `logWithPrefix` formats skill
+warnings/errors (`skills.<skill folder>` and `skills`) at the
+`app/skills/load_skills.ts` and `app/skills/read_skill_body.ts` boundaries.
+Meanwhile, `app/tools/registry.ts` formats runtime tool call failures (`tools` /
 `tools.<tool name>`) as return strings at the tool-execution boundary. The
 shape is `<context>: <message>`. Registry-level errors use `tools`, tool
 execution failures use `tools.<tool name>` (for example

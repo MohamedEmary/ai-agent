@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
-import { errorMessage } from "../helpers/error_message";
 import { logWithPrefix } from "../helpers/log_with_prefix";
-import { throwWithPrefix } from "../helpers/throw_with_prefix";
-import { parseSkillFrontMatter, type SkillFile } from "./parse_skill_front_matter";
+import { parseSkillFrontMatter } from "./parse_skill_front_matter";
 import type { Skill, SkillPrefix } from "../types";
 
 export function loadSkills(): Skill[] {
@@ -16,7 +14,8 @@ export function loadSkills(): Skill[] {
         skills.push(loadSkill(path));
       } catch (err) {
         // Failing to load a skill shouldn't prevent loading other skills
-        console.error(errorMessage(err)); // loadSkill error messages already has a prefix
+        const prefix: SkillPrefix = `skills.${basename(dirname(path))}`;
+        logWithPrefix(prefix, err);
       }
     }
   } catch (err) {
@@ -27,23 +26,10 @@ export function loadSkills(): Skill[] {
 }
 
 function loadSkill(path: string): Skill {
-  const prefix: SkillPrefix = `skills.${basename(dirname(path))}`;
-
-  let content: string;
-  try {
-    content = readFileSync(path, "utf8");
-  } catch (err) {
-    throwWithPrefix(prefix, err);
-  }
-
-  let parsed: SkillFile | null;
-  try {
-    parsed = parseSkillFrontMatter(content);
-  } catch (err) {
-    throwWithPrefix(prefix, err);
-  }
+  const content = readFileSync(path, "utf8");
+  const parsed = parseSkillFrontMatter(content);
   if (!parsed) {
-    throwWithPrefix(prefix, "no front-matter");
+    throw new Error("no front-matter");
   }
 
   const { name, description } = (parsed.frontMatter ?? {}) as Partial<Skill>;
@@ -53,7 +39,7 @@ function loadSkill(path: string): Skill {
     typeof description !== "string" ||
     !description.trim()
   ) {
-    throwWithPrefix(prefix, "needs a name and a description");
+    throw new Error("needs a name and a description");
   }
 
   return { name, description, path };

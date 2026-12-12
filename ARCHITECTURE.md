@@ -28,7 +28,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/helpers/substitute_args.ts`          | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.       |
 | `app/skills/load_skills.ts`               | Reads `.claude/skills/*/SKILL.md` front-matter into `Skill` objects. |
 | `app/skills/build_skills_prompt.ts`       | Builds the system prompt text from a catalog, or returns `null`.     |
-| `app/skills/read_skill_body.ts`           | Reads a skill's raw body by front-matter name, or returns `null`.    |
+| `app/skills/read_skill_body.ts`           | Reads a skill's body with its folder header by name, or returns `null`. |
 | `app/skills/parse_skill_front_matter.ts`  | Parses a `SKILL.md` into its front matter and skill body.            |
 | `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`. |
 | `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens until first miss and substitutes shared args. |
@@ -139,11 +139,13 @@ resolved body and returns `string[]`; when nothing resolves, it returns `null`.
 which returns a `CommandResolver` (`(name: string) => string | null`). Currently
 skills are the only command source, resolved through
 `app/skills/read_skill_body.ts`. `readSkillBody` matches the front-matter `name`
-exactly and reads the trimmed body from the stored path at invoke time, logging
-`skills.<skill folder>: <message>` if the file cannot be read, lacks
-front-matter, or has an empty body. A body is never cached at startup, so an
-edit during the run is seen. When `expandCommandLine` returns `null`,
-`app/build_messages.ts` falls back to sending the raw prompt.
+exactly, reads the trimmed body from the stored path at invoke time, and
+prepends `Skill: <name> (located at <folder>)` with a note that paths in the
+instructions are relative to that folder so bundled scripts and files resolve
+from the workspace root. It logs `skills.<skill folder>: <message>` if the file
+cannot be read, lacks front-matter, or has an empty body. A body is never cached
+at startup, so an edit during the run is seen. When `expandCommandLine` returns
+`null`, `app/build_messages.ts` falls back to sending the raw prompt.
 
 ```mermaid
 flowchart LR

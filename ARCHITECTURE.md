@@ -20,7 +20,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/agent_loop.ts`                       | Sends messages via `LlmClient`, runs tool calls, returns the answer. |
 | `app/llm/types.ts`                        | App-owned LLM port (`LlmClient`) and message/tool contract types.    |
 | `app/llm/openai_client.ts`                | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.       |
-| `app/types.ts`                            | Shared types: `Skill`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
+| `app/types.ts`                            | Shared types: `Skill`, `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
 | `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
 | `app/helpers/throw_with_prefix.ts`        | Throws an error with a `<name>: <message>` prefix.                   |
 | `app/helpers/log_with_prefix.ts`          | Prints a message with a `<name>: <message>` prefix to stderr.        |
@@ -30,7 +30,8 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/skills/build_skills_prompt.ts`       | Builds the system prompt text from a catalog, or returns `null`.     |
 | `app/skills/read_skill_body.ts`           | Reads a skill's raw body by front-matter name, or returns `null`.    |
 | `app/skills/parse_skill_front_matter.ts`  | Parses a `SKILL.md` into its front matter and skill body.            |
-| `app/slash_commands/parse_slash_command.ts` | Reads the leading `/command` and the prompt text after it.        |
+| `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`. |
+| `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens until first miss and substitutes shared args. |
 | `app/slash_commands/resolve_command.ts`   | `createCommandResolver`: builds a `CommandResolver` over skills.     |
 | `app/tools/types.ts`                      | Tool plugin contract: `Tool`, `ToolContext`, `ToolParameters`, `ToolRegistry` over `ToolSpec`/`ToolCall`. |
 | `app/tools/registry.ts`                   | `createToolRegistry`: builds `ToolSpec` definitions and runs `ToolCall`s safely. |
@@ -116,15 +117,23 @@ no filesystem dependency.
 
 ## Slash commands
 
-`app/slash_commands/parse_slash_command.ts` only tokenises the prompt it is
-given. One anchored regex takes everything between the leading `/` and the first
-whitespace as `name`, and everything after that whitespace run as `prompt`,
-which is empty when the user gave no text. It returns `{ name, prompt }`, or
-`null` when the input does not start with `/name`. A tab or newline separates
-`name` from `prompt` the same as a space. A slash inside the name is kept, so
-`/skill-1/skill-2` is the single name `skill-1/skill-2`, which matches no
-skill. `app/build_messages.ts` still checks `startsWith("/")` first, so ordinary
-prompts never run the regex.
+`app/slash_commands/parse_command_line.ts` exports `parseCommandLine(prompt)`, a
+pure tokenizer with no skill or filesystem access. While the remaining text
+starts with `/`, an anchored regex takes everything between the leading `/` and
+the first whitespace as `name` and everything after that whitespace run as
+`rest`, returning `CommandToken[]` (`{ name, rest }`) for the leading command
+run (or `[]` when the prompt does not start with `/name`). A tab or newline
+separates `name` from `rest` the same as a space. A slash inside a token is
+kept, so `/skill-1/skill-2` is the single name `skill-1/skill-2`, which matches
+no skill.
+
+`app/slash_commands/expand_command_line.ts` exports
+`expandCommandLine(prompt, resolveCommand)`. It walks the tokens from
+`parseCommandLine(prompt)` and calls `resolveCommand(name)` for each. Expansion
+stops at the first miss (`null`), leaving that token and everything after it in
+the shared argument text (`args`, the `rest` of the last resolved token). When
+at least one command resolves, it calls `substituteArgs(body, args)` for each
+resolved body and returns `string[]`; when nothing resolves, it returns `null`.
 
 `app/slash_commands/resolve_command.ts` exports `createCommandResolver(skills)`,
 which returns a `CommandResolver` (`(name: string) => string | null`). Currently
@@ -133,35 +142,39 @@ skills are the only command source, resolved through
 exactly and reads the trimmed body from the stored path at invoke time, logging
 `skills.<skill folder>: <message>` if the file cannot be read, lacks
 front-matter, or has an empty body. A body is never cached at startup, so an
-edit during the run is seen. When no resolver matches, `app/build_messages.ts`
-sends the raw prompt.
+edit during the run is seen. When `expandCommandLine` returns `null`,
+`app/build_messages.ts` falls back to sending the raw prompt.
 
 ```mermaid
 flowchart LR
-  P["-p /apple rest"] --> S["parseSlashCommand"]
-  S -->|null| R["user message: raw prompt"]
-  S -->|"{name, prompt}"| C["resolveCommand(name)"]
+  P["-p prompt"] --> L["parseCommandLine(prompt)"]
+  L --> E["expandCommandLine: walk leading tokens, stop at first miss"]
+  E -->|name| C["resolveCommand(name)"]
   C --> I["readSkillBody(skills, name)"]
-  I -->|body| A["substituteArgs(body, prompt)"]
-  A --> B["user message: substituted body"]
-  I -->|null| R
+  I -->|body or null| E
+  E -->|"resolved bodies + shared args"| A["substituteArgs(body, args) per body"]
+  A --> B["buildMessages: one user message per expanded skill"]
+  E -->|null| R["buildMessages: single user message with raw prompt"]
 ```
 
-`app/build_messages.ts` decides whether the prompt is a command. Only
-`parseSlashCommand` strips the slash; `resolveCommand` and `readSkillBody` take
-a bare name. A new slash command source is appended in `createCommandResolver`
-after `readSkillBody`, so a name in both always resolves to the skill.
+`app/build_messages.ts` calls `expandCommandLine(prompt, resolveCommand) ?? [prompt]`
+and pushes one `user` message per returned string after any `system` skill-catalog
+message. Only `parseCommandLine` strips the slash; `resolveCommand` and
+`readSkillBody` take a bare name. A new slash command source is appended in
+`createCommandResolver` after `readSkillBody`, so a name in both always resolves
+to the skill.
 
-When `resolveCommand` returns a body, `app/build_messages.ts` calls
-`substituteArgs` in `app/helpers/substitute_args.ts` to replace placeholders in
-the body. `$ARGUMENTS` becomes all user text after the command name.
-`$ARGUMENTS[0]`, `$ARGUMENTS[1]`, and so on become the word at that zero-based
-position. `$0`, `$1`, and so on are shorthand for the same positions. A missing
-word becomes an empty string. All substitutions happen in one pass, so user text
-is never re-substituted. When the body has no placeholder, the user text is
-appended as a second paragraph. With no text after the name, the message is the
-body alone. Text before the invocation is not part of a command and goes through
-as the raw prompt.
+When commands resolve, `expandCommandLine` calls `substituteArgs` in
+`app/helpers/substitute_args.ts` to replace placeholders in each body using the
+shared `args`. `$ARGUMENTS` becomes all user text after the last resolved
+command name. `$ARGUMENTS[0]`, `$ARGUMENTS[1]`, and so on become the word at
+that zero-based position. `$0`, `$1`, and so on are shorthand for the same
+positions. A missing word becomes an empty string. All substitutions happen in
+one pass, so user text is never re-substituted. When a body has no placeholder,
+the shared `args` text is appended as a second paragraph. With no text after the
+resolved commands, each message is the body alone. Leading whitespace or text
+before the invocation is not part of a command run and goes through as the raw
+prompt.
 ## Error messages
 
 `app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` format

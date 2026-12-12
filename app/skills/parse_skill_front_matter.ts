@@ -8,6 +8,8 @@ export type SkillFile = {
 };
 
 export function parseSkillFrontMatter(content: string): SkillFile | null {
+  // match[0] is the whole string
+  // match[1] is the YAML block
   const match = FRONT_MATTER.exec(content);
   if (!match) return null;
   return {

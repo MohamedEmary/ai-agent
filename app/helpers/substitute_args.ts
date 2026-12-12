@@ -3,19 +3,19 @@
 const PLACEHOLDER = /\$ARGUMENTS\[(\d+)\]|\$ARGUMENTS|\$(\d+)/g;
 
 export function substituteArgs(body: string, args: string): string {
-  const trimmed = args.trim();
-  const words = trimmed ? trimmed.split(/\s+/) : [];
+  const trimmedArgs = args.trim();
+  const words = trimmedArgs ? trimmedArgs.split(/\s+/) : [];
   let hasPlaceholder = false;
 
   const replaced = body.replace(
     PLACEHOLDER,
     (match, group1: string | undefined, group2: string | undefined) => {
       hasPlaceholder = true;
-      if (match === "$ARGUMENTS") return trimmed;
+      if (match === "$ARGUMENTS") return trimmedArgs;
       return words[Number(group1 ?? group2)] ?? "";
     }
   );
 
   if (hasPlaceholder) return replaced;
-  return trimmed ? `${body}\n\n${trimmed}` : body;
+  return trimmedArgs ? `${body}\n\n${trimmedArgs}` : body;
 }

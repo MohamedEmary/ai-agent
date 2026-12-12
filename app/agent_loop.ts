@@ -1,36 +1,33 @@
-import type OpenAI from "openai";
+import type { LlmClient, Message } from "./llm/types";
 import type { ToolRegistry } from "./tools/types";
 
+const DEFAULT_MAX_TURNS = 50;
+
 export async function runAgentLoop(
-  client: OpenAI,
-  model: string,
-  messages: OpenAI.ChatCompletionMessageParam[],
-  toolRegistry: ToolRegistry
-): Promise<void> {
-  while (true) {
-    const response = await client.chat.completions.create({
-      model,
-      messages,
-      tools: toolRegistry.definitions
-    });
+  llmClient: LlmClient,
+  messages: readonly Message[],
+  toolRegistry: ToolRegistry,
+  maxTurns = DEFAULT_MAX_TURNS
+): Promise<string> {
+  const history: Message[] = [...messages];
 
-    const message = response.choices[0]?.message;
-    if (!message) throw new Error("agent: empty choices in model response");
+  for (let turn = 0; turn < maxTurns; turn++) {
+    const message = await llmClient.complete(history, toolRegistry.definitions);
+    history.push(message);
 
-    messages.push(message);
-    const toolCalls = message.tool_calls;
-
+    const toolCalls = message.toolCalls;
     if (!toolCalls?.length) {
-      console.log(message.content);
-      break;
+      return message.content ?? "";
     }
 
     for (const toolCall of toolCalls) {
-      messages.push({
+      history.push({
         role: "tool",
-        tool_call_id: toolCall.id,
+        toolCallId: toolCall.id,
         content: toolRegistry.execute(toolCall)
       });
     }
   }
+
+  throw new Error(`agent: reached max turns (${maxTurns})`);
 }

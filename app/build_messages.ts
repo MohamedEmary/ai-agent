@@ -1,4 +1,4 @@
-import type OpenAI from "openai";
+import type { Message } from "./llm/types";
 import { substituteArgs } from "./helpers/substitute_args";
 import { buildSkillsPrompt } from "./skills/build_skills_prompt";
 import { parseSlashCommand } from "./slash_commands/parse_slash_command";
@@ -8,8 +8,8 @@ export function buildMessages(
   prompt: string,
   skills: readonly Skill[],
   resolveCommand: CommandResolver
-): OpenAI.ChatCompletionMessageParam[] {
-  const messages: OpenAI.ChatCompletionMessageParam[] = [];
+): Message[] {
+  const messages: Message[] = [];
   const skillsPrompt = buildSkillsPrompt(skills);
   if (skillsPrompt) {
     messages.push({ role: "system", content: skillsPrompt });

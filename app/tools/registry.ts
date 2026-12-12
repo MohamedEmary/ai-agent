@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
-import type OpenAI from "openai";
 import { errorMessage } from "../helpers/error_message";
 import { throwWithPrefix } from "../helpers/throw_with_prefix";
+import type { ToolSpec } from "../llm/types";
 import type { Tool, ToolContext, ToolRegistry } from "./types";
 
 /**
@@ -16,7 +16,7 @@ export function createToolRegistry(
     workspaceRoot: resolve(context.workspaceRoot)
   });
   const toolMap = new Map<string, Tool>();
-  const definitions: OpenAI.ChatCompletionFunctionTool[] = [];
+  const definitions: ToolSpec[] = [];
 
   for (const tool of tools) {
     if (!tool.name.trim()) {
@@ -27,13 +27,10 @@ export function createToolRegistry(
     }
     toolMap.set(tool.name, tool);
     definitions.push({
-      type: "function",
-      function: {
-        name: tool.name,
-        description: tool.description,
-        parameters: tool.parameters,
-        strict: tool.strict ?? true
-      }
+      name: tool.name,
+      description: tool.description,
+      parameters: tool.parameters,
+      strict: tool.strict ?? true
     });
   }
 
@@ -44,14 +41,14 @@ export function createToolRegistry(
         return "tools: unsupported tool call type";
       }
 
-      const tool = toolMap.get(toolCall.function.name);
+      const tool = toolMap.get(toolCall.name);
       if (!tool) {
-        return `tools: unknown tool "${toolCall.function.name}"`;
+        return `tools: unknown tool "${toolCall.name}"`;
       }
 
       let args: unknown;
       try {
-        args = JSON.parse(toolCall.function.arguments);
+        args = JSON.parse(toolCall.arguments);
       } catch (err) {
         return `tools.${tool.name}: invalid arguments: ${errorMessage(err)}`;
       }

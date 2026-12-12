@@ -13,11 +13,13 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 | File                                      | Role                                                                 |
 | ----------------------------------------- | -------------------------------------------------------------------- |
-| `app/main.ts`                             | Entry point. Wires config, messages, and the loop, then exits.       |
+| `app/main.ts`                             | Entry point. Wires config, messages, tools, and LLM client, then prints the answer. |
 | `app/config.ts`                           | Reads the three env values.                                          |
 | `app/read_prompt.ts`                      | Reads the `-p` flag and the prompt from the command line.            |
-| `app/build_messages.ts`                   | Turns a prompt and a skill catalog into the first messages.          |
-| `app/agent_loop.ts`                       | Sends messages, runs tool calls, prints the final answer.            |
+| `app/build_messages.ts`                   | Turns a prompt and a skill catalog into initial `Message[]` entries. |
+| `app/agent_loop.ts`                       | Sends messages via `LlmClient`, runs tool calls, returns the answer. |
+| `app/llm/types.ts`                        | App-owned LLM port (`LlmClient`) and message/tool contract types.    |
+| `app/llm/openai_client.ts`                | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.       |
 | `app/types.ts`                            | Shared types: `Skill`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
 | `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
 | `app/helpers/throw_with_prefix.ts`        | Throws an error with a `<name>: <message>` prefix.                   |
@@ -30,8 +32,8 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/skills/parse_skill_front_matter.ts`  | Parses a `SKILL.md` into its front matter and skill body.            |
 | `app/slash_commands/parse_slash_command.ts` | Reads the leading `/command` and the prompt text after it.        |
 | `app/slash_commands/resolve_command.ts`   | `createCommandResolver`: builds a `CommandResolver` over skills.     |
-| `app/tools/types.ts`                      | Tool plugin contract: `Tool`, `ToolContext`, `ToolParameters`, `ToolRegistry`. |
-| `app/tools/registry.ts`                   | `createToolRegistry`: builds definitions and runs tool calls safely. |
+| `app/tools/types.ts`                      | Tool plugin contract: `Tool`, `ToolContext`, `ToolParameters`, `ToolRegistry` over `ToolSpec`/`ToolCall`. |
+| `app/tools/registry.ts`                   | `createToolRegistry`: builds `ToolSpec` definitions and runs `ToolCall`s safely. |
 | `app/tools/parse_string_args.ts`          | Shared string-argument validator for tool plugins.                   |
 | `app/tools/builtin_tools.ts`              | Lists all built-in tool plugins registered at startup.               |
 | `app/tools/builtin/read_file.ts`          | `read_file` plugin: schema + workspace-scoped UTF-8 reader.          |
@@ -45,24 +47,25 @@ sequenceDiagram
   participant Shell
   participant Main as app/main.ts
   participant Msgs as app/build_messages.ts
-  participant Loop as app/agent_loop.ts
-  participant API as OpenAI API
+  participant AgentLoop as Agent Loop
+  participant LLM as app/llm/openai_client.ts
   participant Tool as app/tools/
 
   Shell->>Main: -p <prompt>
-  Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills), createToolRegistry()
+  Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills), createToolRegistry(), createOpenAIClient(config)
   Main->>Msgs: buildMessages(prompt, skills, resolveCommand)
   Msgs-->>Main: system + user messages
-  Main->>Loop: runAgentLoop(client, model, messages, toolRegistry)
-  loop until the model answers without tool calls
-    Loop->>API: chat.completions.create(messages, tools)
-    API-->>Loop: assistant message
-    alt message has tool_calls
-      Loop->>Tool: toolRegistry.execute(toolCall)
-      Tool-->>Loop: tool result or error text
-      Loop->>API: tool message with tool_call_id
-    else no tool_calls
-      Loop->>Shell: print message.content
+  Main->>AgentLoop: runAgentLoop(llmClient, messages, toolRegistry)
+  loop up to maxTurns until the model answers without tool calls
+    AgentLoop->>LLM: complete(history, toolRegistry.definitions)
+    LLM-->>AgentLoop: AssistantMessage
+    alt message has toolCalls
+      AgentLoop->>Tool: toolRegistry.execute(toolCall)
+      Tool-->>AgentLoop: tool result or error text
+      AgentLoop->>AgentLoop: append ToolMessage to history
+    else no toolCalls
+      AgentLoop-->>Main: answer string
+      Main->>Shell: console.log(answer)
     end
   end
 ```
@@ -200,16 +203,26 @@ arguments, and centralized `tools.<name>: <message>` error catching.
 A new tool needs one plugin file in `app/tools/builtin/` and one entry in
 `builtinTools`.
 
+## LLM client
+
+`app/llm/types.ts` defines the app-owned LLM port (`LlmClient`) and provider-agnostic
+message/tool types (`Message`, `SystemMessage`, `UserMessage`, `AssistantMessage`,
+`ToolMessage`, `ToolSpec`, `ToolCall`).
+
+`app/llm/openai_client.ts` exports `createOpenAIClient(config)` returning an
+`LlmClient` backed by the `openai` SDK, translating app messages and `ToolSpec`s
+to/from OpenAI chat completion payloads. `app/llm/openai_client.ts` is the only
+file in the repo that imports `"openai"`.
+
 ## Current state
 
-- The agent loop is in place. After a tool call, the result is sent back as a
-  `tool` message with its `tool_call_id`, and the loop repeats until the model
-  answers without tool calls.
-- The loop has no turn limit.
-- Every tool call is answered, including unknown names and handler failures, so
-  the loop always continues. Failures come back as error text in the tool
-  message.
+- The agent loop is in place. After each tool call, the result is appended as a
+  `tool` message with its `toolCallId`, and the loop repeats until the model
+  answers without tool calls and returns the answer to `main.ts`.
+- `runAgentLoop` enforces a default `maxTurns` guard of `50` (`DEFAULT_MAX_TURNS`)
+  and throws `agent: reached max turns (<maxTurns>)` if exceeded.
+- Every tool call is answered, including unknown names, unsupported types, and
+  handler failures, so the loop always continues. Failures come back as error
+  text in the tool message.
 - `bash` runs each command in `ToolContext.workspaceRoot` (`process.cwd()` from
   `main.ts`) with the shell, without an allowlist or confirmation.
-- `main.ts` ends with `process.exit(0)`. Piped output can be cut off when the
-  exit runs before the write completes.

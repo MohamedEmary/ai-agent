@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
-import { errorMessage } from "../helpers/error_message";
-import { throwWithPrefix } from "../helpers/throw_with_prefix";
-import type { ToolSpec } from "../llm/types";
-import type { Tool, ToolContext, ToolRegistry } from "./types";
+import { errorMessage } from "@/helpers/error_message";
+import { throwWithPrefix } from "@/helpers/throw_with_prefix";
+import type { ToolSpec } from "@/llm/types";
+import type { Tool, ToolContext, ToolRegistry } from "@/tools/types";
 
 /**
  * Builds a tool registry from plugin modules, centralizing lookup,

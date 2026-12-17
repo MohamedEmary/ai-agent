@@ -1,7 +1,7 @@
-import type { Message } from "./llm/types";
-import { buildSkillsPrompt } from "./skills/build_skills_prompt";
-import { expandCommandLine } from "./slash_commands/expand_command_line";
-import type { CommandResolver, Skill } from "./types";
+import type { Message } from "@/llm/types";
+import { buildSkillsPrompt } from "@/skills/build_skills_prompt";
+import { expandCommandLine } from "@/slash_commands/expand_command_line";
+import type { CommandResolver, Skill } from "@/types";
 
 export function buildMessages(
   prompt: string,

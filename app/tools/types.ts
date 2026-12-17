@@ -1,4 +1,4 @@
-import type { ToolCall, ToolSpec } from "../llm/types";
+import type { ToolCall, ToolSpec } from "@/llm/types";
 
 /** Runtime context injected into each tool execution. */
 export type ToolContext = {

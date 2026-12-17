@@ -1,6 +1,6 @@
-import { substituteArgs } from "../helpers/substitute_args";
-import { parseCommandLine } from "./parse_command_line";
-import type { CommandResolver } from "../types";
+import { substituteArgs } from "@/helpers/substitute_args";
+import { parseCommandLine } from "@/slash_commands/parse_command_line";
+import type { CommandResolver } from "@/types";
 
 export function expandCommandLine(
   prompt: string,

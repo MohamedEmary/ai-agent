@@ -1,12 +1,12 @@
 import OpenAI from "openai";
-import type { Config } from "../config";
+import type { Config } from "@/config";
 import type {
   AssistantMessage,
   LlmClient,
   Message,
   ToolCall,
   ToolSpec
-} from "./types";
+} from "@/llm/types";
 
 /** Creates an OpenAI-backed `LlmClient` adapter from runtime config. */
 export function createOpenAIClient(config: Config): LlmClient {

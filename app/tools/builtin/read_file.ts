@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { resolveInsideWorkspace } from "../../helpers/resolve_inside_workspace";
-import { parseStringArgs } from "../parse_string_args";
-import type { Tool } from "../types";
+import { resolveInsideWorkspace } from "@/helpers/resolve_inside_workspace";
+import { parseStringArgs } from "@/tools/parse_string_args";
+import type { Tool } from "@/tools/types";
 
 const REQUIRED_ARGS = ["file_path"] as const;
 

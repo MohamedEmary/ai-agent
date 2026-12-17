@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { parseStringArgs } from "../parse_string_args";
-import type { Tool } from "../types";
+import { parseStringArgs } from "@/tools/parse_string_args";
+import type { Tool } from "@/tools/types";
 
 const REQUIRED_ARGS = ["command"] as const;
 

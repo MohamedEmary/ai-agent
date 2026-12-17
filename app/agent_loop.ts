@@ -1,5 +1,5 @@
-import type { LlmClient, Message } from "./llm/types";
-import type { ToolRegistry } from "./tools/types";
+import type { LlmClient, Message } from "@/llm/types";
+import type { ToolRegistry } from "@/tools/types";
 
 const DEFAULT_MAX_TURNS = 50;
 

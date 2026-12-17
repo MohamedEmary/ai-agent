@@ -1,4 +1,4 @@
-import type { Skill } from "../types";
+import type { Skill } from "@/types";
 
 export function buildSkillsPrompt(skills: readonly Skill[]): string | null {
   if (!skills.length) return null;

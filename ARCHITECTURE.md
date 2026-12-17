@@ -7,7 +7,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 - Language: TypeScript, executed directly by Bun. No build step.
 - Entry: `bun run dev -- -p "<prompt>"` (or `bun run app/main.ts -p "<prompt>"`).
-- Imports are extensionless. Bun resolves `./foo` to `./foo.ts`.
+- Imports are extensionless and use the `@/*` alias mapped to `./app/*` in `tsconfig.json`. Bun resolves `@/foo` to `app/foo.ts`.
 
 ## Files
 

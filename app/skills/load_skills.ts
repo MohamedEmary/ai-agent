@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
-import { logWithPrefix } from "../helpers/log_with_prefix";
-import { parseSkillFrontMatter } from "./parse_skill_front_matter";
-import type { Skill, SkillPrefix } from "../types";
+import { logWithPrefix } from "@/helpers/log_with_prefix";
+import { parseSkillFrontMatter } from "@/skills/parse_skill_front_matter";
+import type { Skill, SkillPrefix } from "@/types";
 
 export function loadSkills(): Skill[] {
   const pattern = new Bun.Glob(".claude/skills/*/SKILL.md");

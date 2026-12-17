@@ -1,7 +1,7 @@
-import { bashTool } from "./builtin/bash";
-import { readFileTool } from "./builtin/read_file";
-import { writeFileTool } from "./builtin/write_file";
-import type { Tool } from "./types";
+import { bashTool } from "@/tools/builtin/bash";
+import { readFileTool } from "@/tools/builtin/read_file";
+import { writeFileTool } from "@/tools/builtin/write_file";
+import type { Tool } from "@/tools/types";
 
 export const builtinTools: readonly Tool[] = [
   readFileTool,

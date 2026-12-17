@@ -1,12 +1,12 @@
-import { createOpenAIClient } from "./llm/openai_client";
-import { runAgentLoop } from "./agent_loop";
-import { buildMessages } from "./build_messages";
-import { readConfig } from "./config";
-import { readPrompt } from "./read_prompt";
-import { loadSkills } from "./skills/load_skills";
-import { createCommandResolver } from "./slash_commands/resolve_command";
-import { builtinTools } from "./tools/builtin_tools";
-import { createToolRegistry } from "./tools/registry";
+import { createOpenAIClient } from "@/llm/openai_client";
+import { runAgentLoop } from "@/agent_loop";
+import { buildMessages } from "@/build_messages";
+import { readConfig } from "@/config";
+import { readPrompt } from "@/read_prompt";
+import { loadSkills } from "@/skills/load_skills";
+import { createCommandResolver } from "@/slash_commands/resolve_command";
+import { builtinTools } from "@/tools/builtin_tools";
+import { createToolRegistry } from "@/tools/registry";
 
 async function main() {
   const config = readConfig();

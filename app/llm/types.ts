@@ -40,10 +40,7 @@ export type ToolMessage = {
 };
 
 export type Message =
-  | SystemMessage
-  | UserMessage
-  | AssistantMessage
-  | ToolMessage;
+  SystemMessage | UserMessage | AssistantMessage | ToolMessage;
 
 export type LlmClient = {
   complete: (

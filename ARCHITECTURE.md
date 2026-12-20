@@ -11,36 +11,36 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 ## Files
 
-| File                                      | Role                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `app/main.ts`                             | Entry point. Wires config, skills, messages, tools, and LLM client, then prints the answer. |
-| `app/config.ts`                           | Reads the three env values.                                          |
-| `app/read_prompt.ts`                      | Reads the `-p` flag and the prompt from the command line.            |
-| `app/build_messages.ts`                   | Turns a prompt and a skill catalog into initial `Message[]` entries. |
-| `app/agent_loop.ts`                       | Sends messages via `LlmClient`, runs tool calls, returns the answer. |
-| `app/llm/types.ts`                        | App-owned LLM port (`LlmClient`) and message/tool contract types.    |
-| `app/llm/openai_client.ts`                | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.       |
-| `app/types.ts`                            | Shared types: `Skill`, `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
-| `app/helpers/error_message.ts`            | Returns the message of a caught error as text.                       |
-| `app/helpers/throw_with_prefix.ts`        | Throws an error with a `<name>: <message>` prefix.                   |
-| `app/helpers/log_with_prefix.ts`          | Prints a message with a `<name>: <message>` prefix to stderr.        |
-| `app/helpers/resolve_inside_workspace.ts` | Resolves a path relative to `workspaceRoot` and rejects escapes.     |
-| `app/helpers/substitute_args.ts`          | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.       |
-| `app/skills/load_skills.ts`               | Reads `.claude/skills/*/SKILL.md` front-matter into `Skill` objects. |
-| `app/skills/build_skills_prompt.ts`       | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`. |
-| `app/skills/read_skill_body.ts`           | Reads a skill's body with its folder header by name, or returns `null`. |
-| `app/skills/parse_skill_front_matter.ts`  | Parses a `SKILL.md` into its front matter and skill body.            |
-| `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`. |
-| `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens until first miss and substitutes shared args. |
-| `app/slash_commands/resolve_command.ts`   | `createCommandResolver`: builds a `CommandResolver` over skills.     |
-| `app/tools/types.ts`                      | Tool plugin contract: `Tool`, `ToolContext` (`workspaceRoot`, `skills`), `ToolParameters`, `ToolRegistry` over `ToolSpec`/`ToolCall`. |
-| `app/tools/registry.ts`                   | `createToolRegistry`: builds `ToolSpec` definitions and runs `ToolCall`s safely. |
-| `app/tools/parse_string_args.ts`          | Shared required/optional string-argument validator for tool plugins. |
-| `app/tools/builtin_tools.ts`              | Lists all built-in tool plugins (`read_file`, `write_file`, `bash`, `Skill`). |
-| `app/tools/builtin/read_file.ts`          | `read_file` plugin: schema + workspace-scoped UTF-8 reader.          |
-| `app/tools/builtin/write_file.ts`         | `write_file` plugin: schema + workspace-scoped UTF-8 writer.         |
-| `app/tools/builtin/bash.ts`               | `bash` plugin: schema + workspace-scoped shell runner.               |
-| `app/tools/builtin/skill.ts`              | `Skill` plugin: schema + model-invoked skill loader with optional args. |
+| File                                        | Role                                                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/main.ts`                               | Entry point. Wires config, skills, messages, tools, and LLM client, then prints the answer.                                           |
+| `app/config.ts`                             | Reads the three env values.                                                                                                           |
+| `app/read_prompt.ts`                        | Reads the `-p` flag and the prompt from the command line.                                                                             |
+| `app/build_messages.ts`                     | Turns a prompt and a skill catalog into initial `Message[]` entries.                                                                  |
+| `app/agent_loop.ts`                         | Sends messages via `LlmClient`, runs tool calls, returns the answer.                                                                  |
+| `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                     |
+| `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                        |
+| `app/types.ts`                              | Shared types: `Skill`, `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.                    |
+| `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                        |
+| `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                    |
+| `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                         |
+| `app/helpers/resolve_inside_workspace.ts`   | Resolves a path relative to `workspaceRoot` and rejects escapes.                                                                      |
+| `app/helpers/substitute_args.ts`            | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.                                                                        |
+| `app/skills/load_skills.ts`                 | Reads `.claude/skills/*/SKILL.md` front-matter into `Skill` objects.                                                                  |
+| `app/skills/build_skills_prompt.ts`         | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`.                                            |
+| `app/skills/read_skill_body.ts`             | Reads a skill's body with its folder header by name, or returns `null`.                                                               |
+| `app/skills/parse_skill_front_matter.ts`    | Parses a `SKILL.md` into its front matter and skill body.                                                                             |
+| `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`.                                               |
+| `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens until first miss and substitutes shared args.                                            |
+| `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` over skills.                                                                      |
+| `app/tools/types.ts`                        | Tool plugin contract: `Tool`, `ToolContext` (`workspaceRoot`, `skills`), `ToolParameters`, `ToolRegistry` over `ToolSpec`/`ToolCall`. |
+| `app/tools/registry.ts`                     | `createToolRegistry`: builds `ToolSpec` definitions and runs `ToolCall`s safely.                                                      |
+| `app/tools/parse_string_args.ts`            | Shared required/optional string-argument validator for tool plugins.                                                                  |
+| `app/tools/builtin_tools.ts`                | Lists all built-in tool plugins (`read_file`, `write_file`, `bash`, `Skill`).                                                         |
+| `app/tools/builtin/read_file.ts`            | `read_file` plugin: schema + workspace-scoped UTF-8 reader.                                                                           |
+| `app/tools/builtin/write_file.ts`           | `write_file` plugin: schema + workspace-scoped UTF-8 writer.                                                                          |
+| `app/tools/builtin/bash.ts`                 | `bash` plugin: schema + workspace-scoped shell runner.                                                                                |
+| `app/tools/builtin/skill.ts`                | `Skill` plugin: schema + model-invoked skill loader with optional args.                                                               |
 
 ## Request flow
 
@@ -188,6 +188,7 @@ the shared `args` text is appended as a second paragraph. With no text after the
 resolved commands, each message is the body alone. Leading whitespace or text
 before the invocation is not part of a command run and goes through as the raw
 prompt.
+
 ## Error messages
 
 `app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` format

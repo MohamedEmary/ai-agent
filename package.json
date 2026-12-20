@@ -3,7 +3,10 @@
   "description": "CLI AI coding assistant with tools, skills, slash commands, and LSP integration",
   "type": "module",
   "scripts": {
-    "dev": "bun run app/main.ts"
+    "dev": "bun run app/main.ts",
+    "fmt": "bun fmt",
+    "fmt:check": "bun fmt --check",
+    "lint": "bun lint"
   },
   "dependencies": {
     "openai": "^6.16.0"

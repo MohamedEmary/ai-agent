@@ -1,0 +1,8 @@
+[fmt]
+tabWidth = 2
+semi = true
+singleQuote = false
+trailingComma = "none"
+
+[lint]
+typeAware = true

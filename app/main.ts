@@ -27,4 +27,4 @@ async function main() {
   console.log(answer);
 }
 
-main();
+await main();

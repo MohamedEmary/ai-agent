@@ -1,3 +1,9 @@
+// Object with required string keys from K and optional string keys from O.
+type ParsedStringArgs<
+  K extends readonly string[],
+  O extends readonly string[]
+> = Record<K[number], string> & Partial<Record<O[number], string>>;
+
 /**
  * Validates that `args` is a plain object with string values for all `requiredKeys`
  * and optional string values (omitted when `undefined` or `null`) for `optionalKeys`.
@@ -5,11 +11,7 @@
 export function parseStringArgs<
   const K extends readonly string[],
   const O extends readonly string[] = readonly []
->(
-  args: unknown,
-  requiredKeys: K,
-  optionalKeys?: O
-): Record<K[number], string> & Partial<Record<O[number], string>> {
+>(args: unknown, requiredKeys: K, optionalKeys?: O): ParsedStringArgs<K, O> {
   if (typeof args !== "object" || args === null || Array.isArray(args)) {
     throw new Error(expectedShapeMessage(requiredKeys, optionalKeys));
   }
@@ -36,7 +38,7 @@ export function parseStringArgs<
     parsed[key] = value;
   }
 
-  return parsed as Record<K[number], string> & Partial<Record<O[number], string>>;
+  return parsed as ParsedStringArgs<K, O>;
 }
 
 function expectedShapeMessage(

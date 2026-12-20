@@ -18,7 +18,8 @@ async function main() {
   const messages = buildMessages(prompt, skills, resolveCommand);
 
   const toolRegistry = createToolRegistry(builtinTools, {
-    workspaceRoot: process.cwd()
+    workspaceRoot: process.cwd(),
+    skills
   });
 
   const llmClient = createOpenAIClient(config);

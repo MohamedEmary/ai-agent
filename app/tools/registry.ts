@@ -13,7 +13,8 @@ export function createToolRegistry(
   context: ToolContext
 ): ToolRegistry {
   const normalizedContext: ToolContext = Object.freeze({
-    workspaceRoot: resolve(context.workspaceRoot)
+    workspaceRoot: resolve(context.workspaceRoot),
+    skills: Object.freeze([...context.skills])
   });
   const toolMap = new Map<string, Tool>();
   const definitions: ToolSpec[] = [];

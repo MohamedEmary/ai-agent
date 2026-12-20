@@ -1,8 +1,10 @@
 import type { ToolCall, ToolSpec } from "@/llm/types";
+import type { Skill } from "@/types";
 
 /** Runtime context injected into each tool execution. */
 export type ToolContext = {
   readonly workspaceRoot: string;
+  readonly skills: readonly Skill[];
 };
 
 export type ToolParameters = Record<string, unknown>;

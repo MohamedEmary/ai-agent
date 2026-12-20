@@ -1,28 +1,52 @@
-/** Validates that `args` is a plain object containing string values for all `keys`. */
-export function parseStringArgs<const K extends readonly string[]>(
+/**
+ * Validates that `args` is a plain object with string values for all `requiredKeys`
+ * and optional string values (omitted when `undefined` or `null`) for `optionalKeys`.
+ */
+export function parseStringArgs<
+  const K extends readonly string[],
+  const O extends readonly string[] = readonly []
+>(
   args: unknown,
-  keys: K
-): Record<K[number], string> {
+  requiredKeys: K,
+  optionalKeys?: O
+): Record<K[number], string> & Partial<Record<O[number], string>> {
   if (typeof args !== "object" || args === null || Array.isArray(args)) {
-    throw new Error(expectedShapeMessage(keys));
+    throw new Error(expectedShapeMessage(requiredKeys, optionalKeys));
   }
 
   const record = args as Record<string, unknown>;
-  const parsed = {} as Record<K[number], string>;
+  const parsed: Record<string, string> = {};
 
-  for (const key of keys) {
+  for (const key of requiredKeys) {
     const value = record[key];
     if (typeof value !== "string") {
-      throw new Error(expectedShapeMessage(keys));
+      throw new Error(expectedShapeMessage(requiredKeys, optionalKeys));
     }
-    parsed[key as K[number]] = value;
+    parsed[key] = value;
   }
 
-  return parsed;
+  for (const key of optionalKeys ?? []) {
+    const value = record[key];
+    if (value === undefined || value === null) {
+      continue;
+    }
+    if (typeof value !== "string") {
+      throw new Error(expectedShapeMessage(requiredKeys, optionalKeys));
+    }
+    parsed[key] = value;
+  }
+
+  return parsed as Record<K[number], string> & Partial<Record<O[number], string>>;
 }
 
-function expectedShapeMessage(keys: readonly string[]): string {
-  if (!keys.length) return "expected {}";
-  const shape = keys.map((k) => `${k}: string`).join(", ");
-  return `expected { ${shape} }`;
+function expectedShapeMessage(
+  requiredKeys: readonly string[],
+  optionalKeys: readonly string[] = []
+): string {
+  const parts = [
+    ...requiredKeys.map((k) => `${k}: string`),
+    ...optionalKeys.map((k) => `${k}?: string`)
+  ];
+  if (!parts.length) return "expected {}";
+  return `expected { ${parts.join(", ")} }`;
 }

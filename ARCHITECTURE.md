@@ -13,7 +13,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 | File                                      | Role                                                                 |
 | ----------------------------------------- | -------------------------------------------------------------------- |
-| `app/main.ts`                             | Entry point. Wires config, messages, tools, and LLM client, then prints the answer. |
+| `app/main.ts`                             | Entry point. Wires config, skills, messages, tools, and LLM client, then prints the answer. |
 | `app/config.ts`                           | Reads the three env values.                                          |
 | `app/read_prompt.ts`                      | Reads the `-p` flag and the prompt from the command line.            |
 | `app/build_messages.ts`                   | Turns a prompt and a skill catalog into initial `Message[]` entries. |
@@ -27,19 +27,20 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/helpers/resolve_inside_workspace.ts` | Resolves a path relative to `workspaceRoot` and rejects escapes.     |
 | `app/helpers/substitute_args.ts`          | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.       |
 | `app/skills/load_skills.ts`               | Reads `.claude/skills/*/SKILL.md` front-matter into `Skill` objects. |
-| `app/skills/build_skills_prompt.ts`       | Builds the system prompt text from a catalog, or returns `null`.     |
+| `app/skills/build_skills_prompt.ts`       | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`. |
 | `app/skills/read_skill_body.ts`           | Reads a skill's body with its folder header by name, or returns `null`. |
 | `app/skills/parse_skill_front_matter.ts`  | Parses a `SKILL.md` into its front matter and skill body.            |
 | `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`. |
 | `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens until first miss and substitutes shared args. |
 | `app/slash_commands/resolve_command.ts`   | `createCommandResolver`: builds a `CommandResolver` over skills.     |
-| `app/tools/types.ts`                      | Tool plugin contract: `Tool`, `ToolContext`, `ToolParameters`, `ToolRegistry` over `ToolSpec`/`ToolCall`. |
+| `app/tools/types.ts`                      | Tool plugin contract: `Tool`, `ToolContext` (`workspaceRoot`, `skills`), `ToolParameters`, `ToolRegistry` over `ToolSpec`/`ToolCall`. |
 | `app/tools/registry.ts`                   | `createToolRegistry`: builds `ToolSpec` definitions and runs `ToolCall`s safely. |
-| `app/tools/parse_string_args.ts`          | Shared string-argument validator for tool plugins.                   |
-| `app/tools/builtin_tools.ts`              | Lists all built-in tool plugins registered at startup.               |
+| `app/tools/parse_string_args.ts`          | Shared required/optional string-argument validator for tool plugins. |
+| `app/tools/builtin_tools.ts`              | Lists all built-in tool plugins (`read_file`, `write_file`, `bash`, `Skill`). |
 | `app/tools/builtin/read_file.ts`          | `read_file` plugin: schema + workspace-scoped UTF-8 reader.          |
 | `app/tools/builtin/write_file.ts`         | `write_file` plugin: schema + workspace-scoped UTF-8 writer.         |
 | `app/tools/builtin/bash.ts`               | `bash` plugin: schema + workspace-scoped shell runner.               |
+| `app/tools/builtin/skill.ts`              | `Skill` plugin: schema + model-invoked skill loader with optional args. |
 
 ## Request flow
 
@@ -53,7 +54,7 @@ sequenceDiagram
   participant Tool as app/tools/
 
   Shell->>Main: -p <prompt>
-  Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills), createToolRegistry(), createOpenAIClient(config)
+  Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills), createToolRegistry(builtinTools, { workspaceRoot, skills }), createOpenAIClient(config)
   Main->>Msgs: buildMessages(prompt, skills, resolveCommand)
   Msgs-->>Main: system + user messages
   Main->>AgentLoop: runAgentLoop(llmClient, messages, toolRegistry)
@@ -102,18 +103,28 @@ fields. A missing directory yields no skills. A broken skill file throws a plain
 skills still load.
 
 `app/skills/build_skills_prompt.ts` joins the skills as
-`- <name> (<path>): <description>` bullets under a
-`You have access to the following skills:` heading, and returns
-`null` when there is nothing to add. `app/main.ts` loads the catalog once with
-`loadSkills()` and passes it to `app/build_messages.ts`, which adds that text as
-one `system` message before the user prompt. When no skill loads, no system
-message is added.
+`- <name>: <description>` bullets under a
+`You have access to the following skills:` heading, appends an instruction
+telling the model to call the `Skill` tool with a matching skill's name and
+follow the returned instructions, and returns `null` when there is nothing to
+add. Paths are omitted from the catalog bullets so the model invokes `Skill`
+rather than reading `SKILL.md` directly; `readSkillBody` supplies the skill's
+folder path when loaded. `app/main.ts` loads the catalog once with `loadSkills()`
+and passes it to `app/build_messages.ts`, which adds that text as one `system`
+message before the user prompt. When no skill loads, no system message is added.
 
 Each `Skill` keeps the `SKILL.md` path it was read from. `app/main.ts` holds the
-catalog once and uses it twice: passed to `app/build_messages.ts` for the system
-prompt, and bound into `createCommandResolver(skills)` for slash commands.
-`app/build_messages.ts` receives the catalog and resolver as arguments, so it has
-no filesystem dependency.
+catalog once and uses it in three places: passed to `app/build_messages.ts` for
+the system prompt, bound into `createCommandResolver(skills)` for user-invoked
+slash commands, and passed in `ToolContext` to `createToolRegistry` for
+model-invoked `Skill` tool calls. `app/build_messages.ts` receives the catalog
+and resolver as arguments, so it has no filesystem dependency.
+
+For model-invoked skills, `app/tools/builtin/skill.ts` exposes the `Skill` tool
+with required `name` and optional `args` string parameters (`strict: false`).
+It validates a non-empty `name`, loads the body from `ctx.skills` via
+`readSkillBody` (returning an error for unknown or unreadable skills), and
+applies `substituteArgs(body, args ?? "")`.
 
 ## Slash commands
 
@@ -204,16 +215,23 @@ caught in `loadSkills` and the agent starts without skills.
 
 `app/tools/types.ts` holds the `Tool` plugin interface (`name`, `description`,
 `parameters`, optional `strict`, and `execute(args, ctx)`), `ToolContext`
-(`{ workspaceRoot }`), and `ToolRegistry`.
+(`{ workspaceRoot, skills }`), and `ToolRegistry`.
 
 Each tool lives in one self-contained module under `app/tools/builtin/` with its
 JSON schema, argument validation (`parseStringArgs`), and execution logic
-co-located. `app/tools/builtin_tools.ts` exports the `builtinTools` list.
+co-located. `parseStringArgs(args, requiredKeys, optionalKeys?)` validates
+required string keys and optional string keys (omitting `undefined`/`null`
+optionals and formatting `expected { ..., key?: string }` on mismatch).
+`app/tools/builtin_tools.ts` exports the `builtinTools` list (`read_file`,
+`write_file`, `bash`, and `Skill`).
 
 `app/tools/registry.ts` exports `createToolRegistry(tools, context)`. It
-rejects duplicate tool names at startup, builds `definitions` for the model,
-and exposes `execute(toolCall)`, which handles lookup via `Map`, `JSON.parse` of
-arguments, and centralized `tools.<name>: <message>` error catching.
+freezes a normalized `ToolContext` (resolving `workspaceRoot` and freezing a
+shallow copy of `skills`), rejects duplicate tool names at startup, builds
+`definitions` for the model (defaulting `strict` to `true`; `Skill` sets
+`strict: false` for its optional `args` parameter), and exposes
+`execute(toolCall)`, which handles lookup via `Map`, `JSON.parse` of arguments,
+and centralized `tools.<name>: <message>` error catching.
 
 A new tool needs one plugin file in `app/tools/builtin/` and one entry in
 `builtinTools`.

@@ -32,7 +32,10 @@ function loadSkill(path: string): Skill {
     throw new Error("no front-matter");
   }
 
-  const { name, description } = (parsed.frontMatter ?? {}) as Partial<Skill>;
+  const { name, description, context } = (parsed.frontMatter ?? {}) as Record<
+    string,
+    unknown
+  >;
   if (
     typeof name !== "string" ||
     !name.trim() ||
@@ -42,5 +45,10 @@ function loadSkill(path: string): Skill {
     throw new Error("needs a name and a description");
   }
 
-  return { name, description, path };
+  const skill: Skill = { name, description, path };
+  if (context === "fork") {
+    skill.context = context;
+  }
+
+  return skill;
 }

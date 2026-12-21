@@ -14,7 +14,8 @@ export function createToolRegistry(
 ): ToolRegistry {
   const normalizedContext: ToolContext = Object.freeze({
     workspaceRoot: resolve(context.workspaceRoot),
-    skills: Object.freeze([...context.skills])
+    skills: Object.freeze([...context.skills]),
+    runSubagent: context.runSubagent
   });
   const toolMap = new Map<string, Tool>();
   const definitions: ToolSpec[] = [];
@@ -37,7 +38,7 @@ export function createToolRegistry(
 
   return {
     definitions,
-    execute(toolCall) {
+    async execute(toolCall) {
       if (toolCall.type !== "function") {
         return "tools: unsupported tool call type";
       }
@@ -55,7 +56,7 @@ export function createToolRegistry(
       }
 
       try {
-        return tool.execute(args, normalizedContext);
+        return await tool.execute(args, normalizedContext);
       } catch (err) {
         return `tools.${tool.name}: ${errorMessage(err)}`;
       }

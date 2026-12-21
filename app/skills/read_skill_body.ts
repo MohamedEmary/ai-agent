@@ -4,13 +4,7 @@ import { logWithPrefix } from "@/helpers/log_with_prefix";
 import { parseSkillFrontMatter } from "@/skills/parse_skill_front_matter";
 import type { Skill, SkillPrefix } from "@/types";
 
-export function readSkillBody(
-  skills: readonly Skill[],
-  name: string
-): string | null {
-  const skill = skills.find((item) => item.name === name);
-  if (!skill) return null;
-
+export function readSkillBody(skill: Skill): string | null {
   const prefix: SkillPrefix = `skills.${basename(dirname(skill.path))}`;
   try {
     const content = readFileSync(skill.path, "utf8");

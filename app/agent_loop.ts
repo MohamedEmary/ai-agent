@@ -24,7 +24,7 @@ export async function runAgentLoop(
       history.push({
         role: "tool",
         toolCallId: toolCall.id,
-        content: toolRegistry.execute(toolCall)
+        content: await toolRegistry.execute(toolCall)
       });
     }
   }

@@ -10,3 +10,7 @@ export const builtinTools: readonly Tool[] = [
   bashTool,
   skillTool
 ];
+
+export const subagentTools: readonly Tool[] = builtinTools.filter(
+  (tool) => tool !== skillTool
+);

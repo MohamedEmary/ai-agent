@@ -1,25 +1,25 @@
 import { spawnSync } from "node:child_process";
-import { parseStringArgs } from "@/tools/parse_string_args";
+import { parseArgs } from "@/tools/parse_args";
 import type { Tool } from "@/tools/types";
 
-const REQUIRED_ARGS = ["command"] as const;
+const PARAMETERS = {
+  type: "object",
+  properties: {
+    command: {
+      type: "string",
+      description: "The command to execute"
+    }
+  },
+  required: ["command"],
+  additionalProperties: false
+} as const;
 
 export const bashTool: Tool = {
   name: "bash",
   description: "Execute a shell command",
-  parameters: {
-    type: "object",
-    properties: {
-      command: {
-        type: "string",
-        description: "The command to execute"
-      }
-    },
-    required: REQUIRED_ARGS,
-    additionalProperties: false
-  },
+  parameters: PARAMETERS,
   execute(args, ctx) {
-    const { command } = parseStringArgs(args, REQUIRED_ARGS);
+    const { command } = parseArgs(args, PARAMETERS);
 
     // Run the command through the shell in the workspace root and capture its output.
     const result = spawnSync(command, {

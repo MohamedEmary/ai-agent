@@ -36,7 +36,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` returning `string` or `null` over non-forked skills.                              |
 | `app/tools/types.ts`                        | Tool plugin contract: `RunSubagent`, `Tool`, `ToolContext` (`workspaceRoot`, `skills`, optional `runSubagent`), async `ToolRegistry`. |
 | `app/tools/registry.ts`                     | `createToolRegistry`: builds `ToolSpec` definitions, preserves `runSubagent`, and awaits `ToolCall` execution safely.                 |
-| `app/tools/parse_string_args.ts`            | Shared required/optional string-argument validator for tool plugins.                                                                  |
+| `app/tools/parse_args.ts`                   | Shared schema-driven argument validator and type inferencer for tool plugins.                                                         |
 | `app/tools/tool_sets.ts`                    | Exports `builtinTools` (`read_file`, `write_file`, `bash`, `Skill`) and `subagentTools` (without `Skill`).                            |
 | `app/tools/builtin/read_file.ts`            | `read_file` plugin: schema + workspace-scoped UTF-8 reader.                                                                           |
 | `app/tools/builtin/write_file.ts`           | `write_file` plugin: schema + workspace-scoped UTF-8 writer.                                                                          |
@@ -243,10 +243,11 @@ returning `string | Promise<string>`), `ToolContext`
 returns `Promise<string>`).
 
 Each tool lives in one self-contained module under `app/tools/builtin/` with its
-JSON schema, argument validation (`parseStringArgs`), and execution logic
-co-located. `parseStringArgs(args, requiredKeys, optionalKeys?)` validates
-required string keys and optional string keys (omitting `undefined`/`null`
-optionals and formatting `expected { ..., key?: string }` on mismatch).
+JSON schema (`PARAMETERS`), argument validation (`parseArgs`), and execution
+logic co-located. `parseArgs(args, schema)` validates object properties against
+the schema (`string` with optional `enum`, `integer` with optional `minimum`),
+omits `undefined`/`null` optional properties, and formats `expected { ... }` on
+mismatch.
 `app/tools/tool_sets.ts` exports `builtinTools` (`read_file`, `write_file`,
 `bash`, and `Skill`) and `subagentTools` (all built-in tools except `Skill`).
 

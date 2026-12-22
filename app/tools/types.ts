@@ -1,14 +1,6 @@
 import type { ToolCall, ToolSpec } from "@/llm/types";
-import type { Skill } from "@/types";
 
 export type RunSubagent = (prompt: string) => Promise<string>;
-
-/** Runtime context injected into each tool execution. */
-export type ToolContext = {
-  readonly workspaceRoot: string;
-  readonly skills: readonly Skill[];
-  readonly runSubagent?: RunSubagent;
-};
 
 export type ToolParameters = Record<string, unknown>;
 
@@ -19,7 +11,7 @@ export type Tool = {
   parameters: ToolParameters;
   strict?: boolean;
   // The execution function for the tool.
-  execute: (args: unknown, ctx: ToolContext) => string | Promise<string>;
+  execute: (args: unknown) => string | Promise<string>;
 };
 
 /** Encapsulates tool definitions and safe, error-prefixed call dispatch. */

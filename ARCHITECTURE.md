@@ -11,37 +11,37 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 ## Files
 
-| File                                        | Role                                                                                                                                  |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/main.ts`                               | Entry point. Wires config, skills, messages, tools, subagent runner, and LLM client, then prints the answer.                          |
-| `app/config.ts`                             | Reads the three env values.                                                                                                           |
-| `app/read_prompt.ts`                        | Reads the `-p` flag and the prompt from the command line.                                                                             |
-| `app/build_messages.ts`                     | Turns a prompt and a skill catalog into the starting `Message[]`.                                                                     |
-| `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, returns the answer.                                                                |
-| `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                     |
-| `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                        |
-| `app/types.ts`                              | Shared types: `SkillContext`, `Skill`, `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.    |
-| `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                        |
-| `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                    |
-| `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                         |
-| `app/helpers/resolve_inside_workspace.ts`   | Resolves a path relative to `workspaceRoot` and rejects escapes.                                                                      |
-| `app/helpers/substitute_args.ts`            | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.                                                                        |
-| `app/skills/load_skills.ts`                 | Reads `.claude/skills/*/SKILL.md` front-matter (including optional `context: fork`) into `Skill` objects.                             |
-| `app/skills/build_skills_prompt.ts`         | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`.                                            |
-| `app/skills/find_skill.ts`                  | Finds a `Skill` by exact front-matter `name`, or returns `null`.                                                                      |
-| `app/skills/read_skill_body.ts`             | Reads a `Skill` body with its folder header from `skill.path`, or returns `null`.                                                     |
-| `app/skills/parse_skill_front_matter.ts`    | Parses a `SKILL.md` into its front matter and skill body.                                                                             |
-| `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`.                                               |
-| `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens, stops at the first miss, and returns substituted bodies (`string[]`) or `null`.         |
-| `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` returning `string` or `null` over non-forked skills.                              |
-| `app/tools/types.ts`                        | Tool plugin contract: `RunSubagent`, `Tool`, `ToolContext` (`workspaceRoot`, `skills`, optional `runSubagent`), async `ToolRegistry`. |
-| `app/tools/registry.ts`                     | `createToolRegistry`: builds `ToolSpec` definitions, preserves `runSubagent`, and awaits `ToolCall` execution safely.                 |
-| `app/tools/parse_args.ts`                   | Shared schema-driven argument validator and type inferencer for tool plugins.                                                         |
-| `app/tools/tool_sets.ts`                    | Exports `builtinTools` (`read_file`, `write_file`, `bash`, `Skill`) and `subagentTools` (without `Skill`).                            |
-| `app/tools/builtin/read_file.ts`            | `read_file` plugin: schema + workspace-scoped UTF-8 reader.                                                                           |
-| `app/tools/builtin/write_file.ts`           | `write_file` plugin: schema + workspace-scoped UTF-8 writer.                                                                          |
-| `app/tools/builtin/bash.ts`                 | `bash` plugin: schema + workspace-scoped shell runner.                                                                                |
-| `app/tools/builtin/skill.ts`                | `Skill` plugin: schema + skill loader with optional args and forked subagent execution.                                               |
+| File                                        | Role                                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `app/main.ts`                               | Entry point. Wires config, skills, messages, tool factories, subagent runner, and LLM client, then prints the answer.              |
+| `app/config.ts`                             | Reads the three env values.                                                                                                        |
+| `app/read_prompt.ts`                        | Reads the `-p` flag and the prompt from the command line.                                                                          |
+| `app/build_messages.ts`                     | Turns a prompt and a skill catalog into the starting `Message[]`.                                                                  |
+| `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, returns the answer.                                                             |
+| `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                  |
+| `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                     |
+| `app/types.ts`                              | Shared types: `SkillContext`, `Skill`, `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`. |
+| `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                     |
+| `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                 |
+| `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                      |
+| `app/helpers/resolve_inside_workspace.ts`   | Resolves a path relative to `workspaceRoot` and rejects escapes.                                                                   |
+| `app/helpers/substitute_args.ts`            | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.                                                                     |
+| `app/skills/load_skills.ts`                 | Reads `.claude/skills/*/SKILL.md` front-matter (including optional `context: fork`) into `Skill` objects.                          |
+| `app/skills/build_skills_prompt.ts`         | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`.                                         |
+| `app/skills/find_skill.ts`                  | Finds a `Skill` by exact front-matter `name`, or returns `null`.                                                                   |
+| `app/skills/read_skill_body.ts`             | Reads a `Skill` body with its folder header from `skill.path`, or returns `null`.                                                  |
+| `app/skills/parse_skill_front_matter.ts`    | Parses a `SKILL.md` into its front matter and skill body.                                                                          |
+| `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`.                                            |
+| `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens, stops at the first miss, and returns substituted bodies (`string[]`) or `null`.      |
+| `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` returning `string` or `null` over non-forked skills.                           |
+| `app/tools/types.ts`                        | Tool plugin contract: `RunSubagent`, `Tool` (`execute(args)`), and async `ToolRegistry`.                                           |
+| `app/tools/registry.ts`                     | `createToolRegistry`: validates unique names, builds `ToolSpec` definitions, and awaits `ToolCall` execution safely.               |
+| `app/tools/parse_args.ts`                   | Shared schema-driven argument validator and type inferencer for tool plugins.                                                      |
+| `app/tools/tool_sets.ts`                    | Exports `createSharedTools` (`read_file`, `write_file`, `bash`) used by both main and subagent registries.                         |
+| `app/tools/builtin/read_file.ts`            | `createReadFileTool`: schema + workspace-scoped UTF-8 reader.                                                                      |
+| `app/tools/builtin/write_file.ts`           | `createWriteFileTool`: schema + workspace-scoped UTF-8 writer.                                                                     |
+| `app/tools/builtin/bash.ts`                 | `createBashTool`: schema + workspace-scoped shell runner.                                                                          |
+| `app/tools/builtin/skill.ts`                | `createSkillTool`: schema + skill loader with optional args and forked subagent execution.                                         |
 
 ## Request flow
 
@@ -58,8 +58,8 @@ sequenceDiagram
   Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills)
   Main->>Msgs: buildMessages(prompt, skills, resolveCommand)
   Msgs-->>Main: messages
-  Main->>Main: createOpenAIClient(config), subagentRegistry (no Skill tool), runSubagent
-  Main->>Main: build toolRegistry (with runSubagent)
+  Main->>Main: createOpenAIClient(config), createSharedTools(workspaceRoot), subagentRegistry, runSubagent
+  Main->>Main: toolRegistry = createToolRegistry([...sharedTools, createSkillTool(skills, runSubagent)])
   Main->>AgentLoop: runAgentLoop(llmClient, messages, toolRegistry)
   loop up to maxTurns until the model answers without tool calls
     AgentLoop->>LLM: complete(history, toolRegistry.definitions)
@@ -67,7 +67,7 @@ sequenceDiagram
     alt message has toolCalls
       AgentLoop->>Tool: await toolRegistry.execute(toolCall)
       opt Skill tool with context: fork
-        Tool->>AgentLoop: await ctx.runSubagent(subPrompt) using subagentRegistry
+        Tool->>AgentLoop: await runSubagent(subPrompt) using subagentRegistry
         AgentLoop-->>Tool: subagent answer
       end
       Tool-->>AgentLoop: tool result or error text
@@ -125,22 +125,22 @@ message before the user prompt. When no skill loads, no system message is added.
 Each `Skill` keeps the `SKILL.md` path it was read from. `app/main.ts` holds the
 catalog once and uses it in three places: passed to `app/build_messages.ts` for
 the system prompt, bound into `createCommandResolver(skills)` for user-invoked
-slash commands, and passed in `ToolContext` to `createToolRegistry` for
+slash commands, and passed to `createSkillTool(skills, runSubagent)` for
 model-invoked `Skill` tool calls. `app/build_messages.ts` receives the catalog
 and resolver as arguments, so it has no filesystem dependency.
 
 For model-invoked skills, `app/tools/builtin/skill.ts` exposes the `Skill` tool
 with required `name` and optional `args` string parameters (`strict: false`).
-It validates a non-empty `name`, looks up the skill in `ctx.skills`, loads the
-body via `readSkillBody(skill)` (throwing an error for unknown or unreadable
-skills), and applies `substituteArgs(body, args ?? "")`. Inline skills return
-the substituted body directly.
+It validates a non-empty `name`, looks up the skill in its frozen `skills` list,
+loads the body via `readSkillBody(skill)` (throwing an error for unknown or
+unreadable skills), and applies `substituteArgs(body, args ?? "")`. Inline
+skills return the substituted body directly.
 
-When a skill sets `context: fork`, `Skill` requires `ctx.runSubagent` and runs
-the substituted body as the only user message (`[{ role: "user", content }]`)
-in a separate `runAgentLoop`. The subagent uses `subagentRegistry`, which
-excludes the `Skill` tool and omits `runSubagent`, and it receives no system
-skill catalog and no triggering user question. `Skill` returns
+When a skill sets `context: fork`, `Skill` runs the substituted body as the only
+user message (`[{ role: "user", content }]`) in a separate `runAgentLoop` via
+its injected `runSubagent`. The subagent uses `subagentRegistry`, which only
+contains `sharedTools` (no `Skill` tool), and it receives no system skill
+catalog and no triggering user question. `Skill` returns
 `Skill <name> ran in a separate context and returned: <answer>`, or
 `Skill <name> ran in a separate context and returned no output.` when the
 trimmed answer is empty. Rejected promises from `runSubagent` are caught in
@@ -237,31 +237,34 @@ caught in `loadSkills` and the agent starts without skills.
 ## Tool design
 
 `app/tools/types.ts` holds the `RunSubagent` type, the `Tool` plugin interface
-(`name`, `description`, `parameters`, optional `strict`, and `execute(args, ctx)`
-returning `string | Promise<string>`), `ToolContext`
-(`{ workspaceRoot, skills, runSubagent? }`), and `ToolRegistry` (whose `execute`
+(`name`, `description`, `parameters`, optional `strict`, and `execute(args)`
+returning `string | Promise<string>`), and `ToolRegistry` (whose `execute`
 returns `Promise<string>`).
 
 Each tool lives in one self-contained module under `app/tools/builtin/` with its
-JSON schema (`PARAMETERS`), argument validation (`parseArgs`), and execution
-logic co-located. `parseArgs(args, schema)` validates object properties against
-the schema (`string` with optional `enum`, `integer` with optional `minimum`),
-omits `undefined`/`null` optional properties, and formats `expected { ... }` on
+JSON schema (`PARAMETERS`), argument validation (`parseArgs`), and factory
+function co-located (`createReadFileTool`, `createWriteFileTool`,
+`createBashTool`, and `createSkillTool`). Each factory receives only the
+dependencies it needs and normalizes or freezes them once at creation.
+`parseArgs(args, schema)` validates object properties against the schema
+(`string` with optional `enum`, `integer` with optional `minimum`), omits
+`undefined`/`null` optional properties, and formats `expected { ... }` on
 mismatch.
-`app/tools/tool_sets.ts` exports `builtinTools` (`read_file`, `write_file`,
-`bash`, and `Skill`) and `subagentTools` (all built-in tools except `Skill`).
 
-`app/tools/registry.ts` exports `createToolRegistry(tools, context)`. It
-freezes a normalized `ToolContext` (resolving `workspaceRoot`, freezing a
-shallow copy of `skills`, and preserving `runSubagent`), rejects duplicate tool
-names at startup, builds `definitions` for the model (defaulting `strict` to
-`true`; `Skill` sets `strict: false` for its optional `args` parameter), and
-exposes async `execute(toolCall)`, which handles lookup via `Map`, `JSON.parse`
-of arguments, `await tool.execute(args, normalizedContext)`, and centralized
-`tools.<name>: <message>` error catching.
+`app/tools/tool_sets.ts` exports `createSharedTools(workspaceRoot)`, which
+returns `read_file`, `write_file`, and `bash`. Both `subagentRegistry` and
+`toolRegistry` share those tool instances; `app/main.ts` adds
+`createSkillTool(skills, runSubagent)` only to `toolRegistry`.
 
-A new tool needs one plugin file in `app/tools/builtin/` and one entry in
-`builtinTools`.
+`app/tools/registry.ts` exports `createToolRegistry(tools)`. It rejects empty
+or duplicate tool names at startup, builds `definitions` for the model
+(defaulting `strict` to `true`; `Skill` sets `strict: false` for its optional
+`args` parameter), and exposes async `execute(toolCall)`, which handles lookup
+via `Map`, `JSON.parse` of arguments, `await tool.execute(args)`, and
+centralized `tools.<name>: <message>` error catching.
+
+A new shared tool needs one factory module in `app/tools/builtin/` and one entry
+in `createSharedTools`.
 
 ## LLM client
 
@@ -284,5 +287,6 @@ file in the repo that imports `"openai"`.
 - Every tool call is answered, including unknown names, unsupported types, and
   handler failures, so the loop always continues. Failures come back as error
   text in the tool message.
-- `bash` runs each command in `ToolContext.workspaceRoot` (`process.cwd()` from
-  `main.ts`) with the shell, without an allowlist or confirmation.
+- `bash` runs each command in the resolved `workspaceRoot` passed to
+  `createBashTool` (`process.cwd()` from `main.ts`) with the shell, without an
+  allowlist or confirmation.

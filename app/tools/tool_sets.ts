@@ -1,16 +1,14 @@
-import { bashTool } from "@/tools/builtin/bash";
-import { readFileTool } from "@/tools/builtin/read_file";
-import { skillTool } from "@/tools/builtin/skill";
-import { writeFileTool } from "@/tools/builtin/write_file";
+import { resolve } from "node:path";
+import { createBashTool } from "@/tools/builtin/bash";
+import { createReadFileTool } from "@/tools/builtin/read_file";
+import { createWriteFileTool } from "@/tools/builtin/write_file";
 import type { Tool } from "@/tools/types";
 
-export const builtinTools: readonly Tool[] = [
-  readFileTool,
-  writeFileTool,
-  bashTool,
-  skillTool
-];
-
-export const subagentTools: readonly Tool[] = builtinTools.filter(
-  (tool) => tool !== skillTool
-);
+export function createSharedTools(workspaceRoot: string): readonly Tool[] {
+  const root = resolve(workspaceRoot);
+  return [
+    createReadFileTool(root),
+    createWriteFileTool(root),
+    createBashTool(root)
+  ];
+}

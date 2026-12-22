@@ -19,14 +19,16 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
-export const writeFileTool: Tool = {
-  name: "write_file",
-  description: "Write content to a file",
-  parameters: PARAMETERS,
-  execute(args, ctx) {
-    const { file_path: filePath, content } = parseArgs(args, PARAMETERS);
-    const target = resolveInsideWorkspace(ctx.workspaceRoot, filePath);
-    writeFileSync(target, content, "utf8");
-    return `Wrote ${content.length} characters to ${filePath}`;
-  }
-};
+export function createWriteFileTool(workspaceRoot: string): Tool {
+  return {
+    name: "write_file",
+    description: "Write content to a file",
+    parameters: PARAMETERS,
+    execute(args) {
+      const { file_path: filePath, content } = parseArgs(args, PARAMETERS);
+      const target = resolveInsideWorkspace(workspaceRoot, filePath);
+      writeFileSync(target, content, "utf8");
+      return `Wrote ${content.length} characters to ${filePath}`;
+    }
+  };
+}

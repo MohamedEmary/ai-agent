@@ -5,8 +5,9 @@ import { readConfig } from "@/config";
 import { readPrompt } from "@/read_prompt";
 import { loadSkills } from "@/skills/load_skills";
 import { createCommandResolver } from "@/slash_commands/resolve_command";
-import { builtinTools, subagentTools } from "@/tools/tool_sets";
+import { createSkillTool } from "@/tools/builtin/skill";
 import { createToolRegistry } from "@/tools/registry";
+import { createSharedTools } from "@/tools/tool_sets";
 
 async function main() {
   const config = readConfig();
@@ -20,10 +21,8 @@ async function main() {
   const workspaceRoot = process.cwd();
   const llmClient = createOpenAIClient(config);
 
-  const subagentRegistry = createToolRegistry(subagentTools, {
-    workspaceRoot,
-    skills
-  });
+  const sharedTools = createSharedTools(workspaceRoot);
+  const subagentRegistry = createToolRegistry(sharedTools);
 
   const runSubagent = (subPrompt: string) =>
     runAgentLoop(
@@ -32,11 +31,10 @@ async function main() {
       subagentRegistry
     );
 
-  const toolRegistry = createToolRegistry(builtinTools, {
-    workspaceRoot,
-    skills,
-    runSubagent
-  });
+  const toolRegistry = createToolRegistry([
+    ...sharedTools,
+    createSkillTool(skills, runSubagent)
+  ]);
   const answer = await runAgentLoop(llmClient, messages, toolRegistry);
   console.log(answer);
 }

@@ -1,22 +1,13 @@
-import { resolve } from "node:path";
 import { errorMessage } from "@/helpers/error_message";
 import { throwWithPrefix } from "@/helpers/throw_with_prefix";
 import type { ToolSpec } from "@/llm/types";
-import type { Tool, ToolContext, ToolRegistry } from "@/tools/types";
+import type { Tool, ToolRegistry } from "@/tools/types";
 
 /**
  * Builds a tool registry from plugin modules, centralizing lookup,
  * JSON argument parsing, and `tools.<name>:` error formatting.
  */
-export function createToolRegistry(
-  tools: readonly Tool[],
-  context: ToolContext
-): ToolRegistry {
-  const normalizedContext: ToolContext = Object.freeze({
-    workspaceRoot: resolve(context.workspaceRoot),
-    skills: Object.freeze([...context.skills]),
-    runSubagent: context.runSubagent
-  });
+export function createToolRegistry(tools: readonly Tool[]): ToolRegistry {
   const toolMap = new Map<string, Tool>();
   const definitions: ToolSpec[] = [];
 
@@ -56,7 +47,7 @@ export function createToolRegistry(
       }
 
       try {
-        return await tool.execute(args, normalizedContext);
+        return await tool.execute(args);
       } catch (err) {
         return `tools.${tool.name}: ${errorMessage(err)}`;
       }

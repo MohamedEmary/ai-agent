@@ -15,13 +15,15 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
-export const readFileTool: Tool = {
-  name: "read_file",
-  description: "Read and return the contents of a file",
-  parameters: PARAMETERS,
-  execute(args, ctx) {
-    const { file_path: filePath } = parseArgs(args, PARAMETERS);
-    const target = resolveInsideWorkspace(ctx.workspaceRoot, filePath);
-    return readFileSync(target, "utf8");
-  }
-};
+export function createReadFileTool(workspaceRoot: string): Tool {
+  return {
+    name: "read_file",
+    description: "Read and return the contents of a file",
+    parameters: PARAMETERS,
+    execute(args) {
+      const { file_path: filePath } = parseArgs(args, PARAMETERS);
+      const target = resolveInsideWorkspace(workspaceRoot, filePath);
+      return readFileSync(target, "utf8");
+    }
+  };
+}

@@ -1,4 +1,7 @@
 import { createOpenAIClient } from "@/llm/openai_client";
+import { createLspService } from "@/lsp/create_lsp_service";
+import type { LspService } from "@/lsp/types";
+import { LSPClient } from "@/lsp_client";
 import { runAgentLoop } from "@/agent_loop";
 import { buildMessages } from "@/build_messages";
 import { readConfig } from "@/config";
@@ -18,10 +21,17 @@ async function main() {
   const resolveCommand = createCommandResolver(skills);
   const messages = buildMessages(prompt, skills, resolveCommand);
 
+  const lspClient = await LSPClient.fromEnvironment();
+  let lsp: LspService | undefined;
+  if (lspClient) {
+    console.error("LSP client connected");
+    lsp = createLspService(lspClient);
+  }
+
   const workspaceRoot = process.cwd();
   const llmClient = createOpenAIClient(config);
 
-  const sharedTools = createSharedTools(workspaceRoot);
+  const sharedTools = createSharedTools({ workspaceRoot, lsp });
   const subagentRegistry = createToolRegistry(sharedTools);
 
   const runSubagent = (subPrompt: string) =>

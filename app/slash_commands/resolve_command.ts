@@ -1,7 +1,7 @@
 import { findSkill } from "@/skills/find_skill";
 import { readSkillBody } from "@/skills/read_skill_body";
 import type { Skill } from "@/skills/types";
-import type { CommandResolver } from "@/types";
+import type { CommandResolver } from "@/slash_commands/types";
 
 export function createCommandResolver(
   skills: readonly Skill[]

@@ -1,5 +1,3 @@
-import type { CommandToken } from "@/types";
-
 // Leading `/` followed by the command name in group 1 (`\S+` stops at first whitespace).
 // `\s*` skips separating spaces/newlines, and group 2 (`[\s\S]*`) captures the rest
 // across newlines so the loop can inspect the next leading `/command`.
@@ -19,3 +17,5 @@ export function parseCommandLine(prompt: string): CommandToken[] {
   }
   return tokens;
 }
+
+type CommandToken = { name: string; rest: string };

@@ -23,7 +23,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `GoToDefinitionParams`).                                                                                |
 | `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; opens each file once via `textDocument/didOpen` and handles `textDocument/definition`.  |
-| `app/types.ts`                              | Shared types: `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.                                 |
+| `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.                                                      |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                            |
 | `app/helpers/is_record.ts`                  | Returns true when a value is a non-null, non-array object.                                                                                |
 | `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                        |
@@ -36,6 +36,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/skills/find_skill.ts`                  | Finds a `Skill` by exact front-matter `name`, or returns `null`.                                                                          |
 | `app/skills/read_skill_body.ts`             | Reads a `Skill` body with its folder header from `skill.path`, or returns `null`.                                                         |
 | `app/skills/parse_skill_front_matter.ts`    | Parses a `SKILL.md` into its front matter and skill body.                                                                                 |
+| `app/slash_commands/types.ts`               | Feature contract types for slash commands (`CommandResolver`).                                                                            |
 | `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`.                                                   |
 | `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens, stops at the first miss, and returns substituted bodies (`string[]`) or `null`.             |
 | `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` returning `string` or `null` over non-forked skills.                                  |
@@ -161,7 +162,7 @@ trimmed answer is empty. Rejected promises from `runSubagent` are caught in
 pure tokenizer with no skill or filesystem access. While the remaining text
 starts with `/`, an anchored regex takes everything between the leading `/` and
 the first whitespace as `name` and everything after that whitespace run as
-`rest`, returning `CommandToken[]` (`{ name, rest }`) for the leading command
+`rest`, returning private `CommandToken[]` (`{ name, rest }`) for the leading command
 run (or `[]` when the prompt does not start with `/name`). A tab or newline
 separates `name` from `rest` the same as a space. A slash inside a token is
 kept, so `/skill-1/skill-2` is the single name `skill-1/skill-2`, which matches

@@ -3,42 +3,8 @@ import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { isRecord } from "@/helpers/is_record";
+import type { LSPClient } from "@/lsp/lsp_client";
 import type { GoToDefinitionParams, LspService } from "@/lsp/types";
-import type { LSPClient } from "@/lsp_client";
-
-type DefinitionLocation = {
-  readonly uri: string;
-  readonly range: {
-    readonly start: {
-      readonly line: number;
-      readonly character: number;
-    };
-  };
-};
-
-function isDefinitionLocation(value: unknown): value is DefinitionLocation {
-  if (!isRecord(value) || typeof value.uri !== "string") return false;
-  if (!isRecord(value.range) || !isRecord(value.range.start)) return false;
-  const start = value.range.start;
-  return typeof start.line === "number" && typeof start.character === "number";
-}
-
-function parseDefinitionLocation(result: unknown): DefinitionLocation {
-  if (!isDefinitionLocation(result)) {
-    throw new Error("unexpected definition response");
-  }
-  return result;
-}
-
-function toRelativePath(root: string, targetPath: string): string {
-  let relativePath: string;
-  try {
-    relativePath = relative(realpathSync(root), realpathSync(targetPath));
-  } catch {
-    relativePath = relative(root, targetPath);
-  }
-  return relativePath.split(sep).join("/");
-}
 
 /** Creates an `LspService` backed by the supplied `LSPClient` transport. */
 export function createLspService(
@@ -92,3 +58,37 @@ export function createLspService(
 
   return { goToDefinition };
 }
+
+function isDefinitionLocation(value: unknown): value is DefinitionLocation {
+  if (!isRecord(value) || typeof value.uri !== "string") return false;
+  if (!isRecord(value.range) || !isRecord(value.range.start)) return false;
+  const start = value.range.start;
+  return typeof start.line === "number" && typeof start.character === "number";
+}
+
+function parseDefinitionLocation(result: unknown): DefinitionLocation {
+  if (!isDefinitionLocation(result)) {
+    throw new Error("unexpected definition response");
+  }
+  return result;
+}
+
+function toRelativePath(root: string, targetPath: string): string {
+  let relativePath: string;
+  try {
+    relativePath = relative(realpathSync(root), realpathSync(targetPath));
+  } catch {
+    relativePath = relative(root, targetPath);
+  }
+  return relativePath.split(sep).join("/");
+}
+
+type DefinitionLocation = {
+  readonly uri: string;
+  readonly range: {
+    readonly start: {
+      readonly line: number;
+      readonly character: number;
+    };
+  };
+};

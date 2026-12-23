@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+
 import type { Config } from "@/config";
 import type {
   AssistantMessage,

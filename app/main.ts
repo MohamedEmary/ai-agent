@@ -1,10 +1,10 @@
+import { runAgentLoop } from "@/agent_loop";
+import { buildMessages } from "@/build_messages";
+import { readConfig } from "@/config";
 import { createOpenAIClient } from "@/llm/openai_client";
 import { createLspService } from "@/lsp/create_lsp_service";
 import type { LspService } from "@/lsp/types";
 import { LSPClient } from "@/lsp_client";
-import { runAgentLoop } from "@/agent_loop";
-import { buildMessages } from "@/build_messages";
-import { readConfig } from "@/config";
 import { readPrompt } from "@/read_prompt";
 import { loadSkills } from "@/skills/load_skills";
 import { createCommandResolver } from "@/slash_commands/resolve_command";

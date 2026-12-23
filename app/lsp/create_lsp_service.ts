@@ -1,9 +1,10 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
 import { isRecord } from "@/helpers/is_record";
-import type { LSPClient } from "@/lsp_client";
 import type { GoToDefinitionParams, LspService } from "@/lsp/types";
+import type { LSPClient } from "@/lsp_client";
 
 type DefinitionLocation = {
   readonly uri: string;

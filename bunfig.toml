@@ -3,6 +3,11 @@ tabWidth = 2
 semi = true
 singleQuote = false
 trailingComma = "none"
+sortImports = true
 
 [lint]
 typeAware = true
+
+[lint.rules]
+"@typescript-eslint/consistent-type-imports" = "error"
+"import/consistent-type-specifier-style" = "error"

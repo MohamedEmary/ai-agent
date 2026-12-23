@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+
 import type { LspService } from "@/lsp/types";
 import { createBashTool } from "@/tools/builtin/bash";
 import { createLspTool } from "@/tools/builtin/lsp";

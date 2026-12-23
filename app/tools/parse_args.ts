@@ -1,53 +1,5 @@
 import { isRecord } from "@/helpers/is_record";
 
-type BasePropType = {
-  string: string;
-  integer: number;
-};
-
-type StringProp = {
-  readonly type: "string";
-  readonly enum?: readonly string[];
-  readonly minimum?: never; // it can't have this property
-};
-
-type IntegerProp = {
-  readonly type: "integer";
-  readonly minimum?: number;
-  readonly enum?: never;
-};
-
-type JsonProp = StringProp | IntegerProp;
-type PropsMap = Readonly<Record<string, JsonProp>>;
-type RequiredKeys<P extends PropsMap> = readonly (keyof P & string)[];
-
-type JsonObjectSchema<
-  P extends PropsMap = PropsMap,
-  R extends RequiredKeys<P> = RequiredKeys<P>
-> = {
-  readonly type: "object";
-  readonly properties: P;
-  readonly required: R;
-};
-
-type PropValue<P extends JsonProp> = P extends {
-  readonly enum: readonly (infer V)[];
-}
-  ? V
-  : BasePropType[P["type"]];
-
-type ConstraintKey = Exclude<
-  JsonProp extends infer U ? keyof U : never,
-  "type"
->;
-
-type AllProps<P extends PropsMap> = {
-  [K in keyof P]: PropValue<P[K]>;
-};
-
-type InferSchema<P extends PropsMap, K extends keyof P> = Pick<AllProps<P>, K> &
-  Partial<Omit<AllProps<P>, K>>;
-
 /**
  * Validates that `args` is a plain object matching `schema`.
  * Optional properties that are `undefined` or `null` are omitted.
@@ -125,3 +77,51 @@ function expectedShapeMessage(schema: JsonObjectSchema): string {
   if (!parts.length) return "expected {}";
   return `expected { ${parts.join(", ")} }`;
 }
+
+type BasePropType = {
+  string: string;
+  integer: number;
+};
+
+type StringProp = {
+  readonly type: "string";
+  readonly enum?: readonly string[];
+  readonly minimum?: never; // it can't have this property
+};
+
+type IntegerProp = {
+  readonly type: "integer";
+  readonly minimum?: number;
+  readonly enum?: never;
+};
+
+type JsonProp = StringProp | IntegerProp;
+type PropsMap = Readonly<Record<string, JsonProp>>;
+type RequiredKeys<P extends PropsMap> = readonly (keyof P & string)[];
+
+type JsonObjectSchema<
+  P extends PropsMap = PropsMap,
+  R extends RequiredKeys<P> = RequiredKeys<P>
+> = {
+  readonly type: "object";
+  readonly properties: P;
+  readonly required: R;
+};
+
+type PropValue<P extends JsonProp> = P extends {
+  readonly enum: readonly (infer V)[];
+}
+  ? V
+  : BasePropType[P["type"]];
+
+type ConstraintKey = Exclude<
+  JsonProp extends infer U ? keyof U : never,
+  "type"
+>;
+
+type AllProps<P extends PropsMap> = {
+  [K in keyof P]: PropValue<P[K]>;
+};
+
+type InferSchema<P extends PropsMap, K extends keyof P> = Pick<AllProps<P>, K> &
+  Partial<Omit<AllProps<P>, K>>;

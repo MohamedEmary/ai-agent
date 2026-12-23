@@ -7,11 +7,6 @@ import { createReadFileTool } from "@/tools/builtin/read_file";
 import { createWriteFileTool } from "@/tools/builtin/write_file";
 import type { Tool } from "@/tools/types";
 
-type SharedToolDeps = {
-  readonly workspaceRoot: string;
-  readonly lsp?: LspService;
-};
-
 export function createSharedTools({
   workspaceRoot,
   lsp
@@ -27,3 +22,8 @@ export function createSharedTools({
   }
   return tools;
 }
+
+type SharedToolDeps = {
+  readonly workspaceRoot: string;
+  readonly lsp?: LspService;
+};

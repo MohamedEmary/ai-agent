@@ -21,14 +21,14 @@ async function main() {
   const resolveCommand = createCommandResolver(skills);
   const messages = buildMessages(prompt, skills, resolveCommand);
 
+  const workspaceRoot = process.cwd();
   const lspClient = await LSPClient.fromEnvironment();
   let lsp: LspService | undefined;
   if (lspClient) {
     console.error("LSP client connected");
-    lsp = createLspService(lspClient);
+    lsp = createLspService(lspClient, workspaceRoot);
   }
 
-  const workspaceRoot = process.cwd();
   const llmClient = createOpenAIClient(config);
 
   const sharedTools = createSharedTools({ workspaceRoot, lsp });

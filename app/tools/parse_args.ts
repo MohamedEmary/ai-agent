@@ -1,3 +1,5 @@
+import { isRecord } from "@/helpers/is_record";
+
 type BasePropType = {
   string: string;
   integer: number;
@@ -54,16 +56,15 @@ export function parseArgs<
   const P extends PropsMap,
   const R extends RequiredKeys<P>
 >(args: unknown, schema: JsonObjectSchema<P, R>): InferSchema<P, R[number]> {
-  if (typeof args !== "object" || args === null || Array.isArray(args)) {
+  if (!isRecord(args)) {
     throw new Error(expectedShapeMessage(schema));
   }
 
-  const record = args as Record<string, unknown>;
   const required = new Set<string>(schema.required);
   const parsed: Record<string, unknown> = {};
 
   for (const [key, prop] of Object.entries(schema.properties)) {
-    const value = record[key];
+    const value = args[key];
     if (!required.has(key) && (value === undefined || value === null)) {
       continue;
     }

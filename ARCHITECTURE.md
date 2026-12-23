@@ -22,9 +22,10 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                            |
 | `app/lsp_client.ts`                         | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                |
 | `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `GoToDefinitionParams`).                                                                                |
-| `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; currently returns a placeholder string for `goToDefinition`.                            |
+| `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; opens each file once via `textDocument/didOpen` and handles `textDocument/definition`.  |
 | `app/types.ts`                              | Shared types: `SkillContext`, `Skill`, `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.        |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                            |
+| `app/helpers/is_record.ts`                  | Returns true when a value is a non-null, non-array object.                                                                                |
 | `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                        |
 | `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                             |
 | `app/helpers/resolve_inside_workspace.ts`   | Resolves a path relative to `workspaceRoot` and rejects escapes.                                                                          |
@@ -63,7 +64,7 @@ sequenceDiagram
   Main->>Msgs: buildMessages(prompt, skills, resolveCommand)
   Msgs-->>Main: messages
   opt LSP_URL is set
-    Main->>Main: await LSPClient.fromEnvironment(), stderr "LSP client connected", createLspService(lspClient)
+    Main->>Main: await LSPClient.fromEnvironment(), stderr "LSP client connected", createLspService(lspClient, workspaceRoot)
   end
   Main->>Main: createOpenAIClient(config), createSharedTools({ workspaceRoot, lsp }), subagentRegistry, runSubagent
   Main->>Main: toolRegistry = createToolRegistry([...sharedTools, createSkillTool(skills, runSubagent)])
@@ -280,14 +281,16 @@ startup, `app/main.ts` calls `await LSPClient.fromEnvironment()`. When
 `LSP_URL` is unset, it returns `null`, no LSP message is logged,
 and `createSharedTools` omits `LSP` from both `toolRegistry` and
 `subagentRegistry`. When configured, `app/main.ts` logs `LSP client connected`
-to stderr and wraps the client in `createLspService(lspClient)`
+to stderr and wraps the client in `createLspService(lspClient, workspaceRoot)`
 (`app/lsp/create_lsp_service.ts`).
 
 `app/tools/builtin/lsp.ts` advertises the `LSP` tool with `operation`
 (`"goToDefinition"`), `filePath`, and 1-based `line` and `character` required.
-`createLspService` currently returns `"LSP is not implemented yet"` from
-`goToDefinition`; definition lookup against the language server comes in a
-later stage.
+`createLspService` sends `textDocument/didOpen` once per file URI (recording it
+in an internal `Set` only after `notify` succeeds), then sends
+`textDocument/definition` with 0-based UTF-16 coordinates. It converts the
+returned `uri` to a path relative to `workspaceRoot`, converts `range.start`
+back to 1-based, and returns `Defined in <relativePath>:<line>:<character>`.
 
 ## LLM client
 

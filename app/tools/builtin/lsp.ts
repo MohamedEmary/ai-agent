@@ -34,7 +34,7 @@ export function createLspTool(lsp: LspService): Tool {
   return {
     name: "LSP",
     description:
-      "Find where a symbol at a given file position is defined. Input line and character are one-based UTF-16; returned ranges are zero-based. Add 1 to each returned coordinate before reusing it as input.",
+      "Find where a symbol at a given file position is defined. Input and returned line and character coordinates are one-based UTF-16.",
     // `minimum` is rejected by strict JSON schema mode on some providers.
     strict: false,
     parameters: PARAMETERS,

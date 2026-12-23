@@ -23,13 +23,14 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `GoToDefinitionParams`).                                                                                |
 | `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; opens each file once via `textDocument/didOpen` and handles `textDocument/definition`.  |
-| `app/types.ts`                              | Shared types: `SkillContext`, `Skill`, `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.        |
+| `app/types.ts`                              | Shared types: `CommandToken`, `CommandResolver`, `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.                                 |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                            |
 | `app/helpers/is_record.ts`                  | Returns true when a value is a non-null, non-array object.                                                                                |
 | `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                        |
 | `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                             |
 | `app/helpers/resolve_inside_workspace.ts`   | Resolves a path relative to `workspaceRoot` and rejects escapes.                                                                          |
 | `app/helpers/substitute_args.ts`            | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.                                                                            |
+| `app/skills/types.ts`                       | Feature contract types for skills (`SkillContext`, `Skill`).                                                                              |
 | `app/skills/load_skills.ts`                 | Reads `.claude/skills/*/SKILL.md` front-matter (including optional `context: fork`) into `Skill` objects.                                 |
 | `app/skills/build_skills_prompt.ts`         | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`.                                                |
 | `app/skills/find_skill.ts`                  | Finds a `Skill` by exact front-matter `name`, or returns `null`.                                                                          |

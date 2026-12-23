@@ -1,9 +1,9 @@
 import { substituteArgs } from "@/helpers/substitute_args";
 import { findSkill } from "@/skills/find_skill";
 import { readSkillBody } from "@/skills/read_skill_body";
+import type { Skill } from "@/skills/types";
 import { parseArgs } from "@/tools/parse_args";
 import type { RunSubagent, Tool } from "@/tools/types";
-import type { Skill } from "@/types";
 
 const PARAMETERS = {
   type: "object",

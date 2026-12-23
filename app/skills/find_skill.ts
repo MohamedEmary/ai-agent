@@ -1,4 +1,4 @@
-import type { Skill } from "@/types";
+import type { Skill } from "@/skills/types";
 
 export function findSkill(
   skills: readonly Skill[],

@@ -1,4 +1,4 @@
-import type { Skill } from "@/types";
+import type { Skill } from "@/skills/types";
 
 const SKILL_TOOL_INSTRUCTION =
   "If a skill matches the user's request, call the Skill tool with its name\nand follow the instructions it returns.";

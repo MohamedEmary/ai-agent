@@ -3,7 +3,8 @@ import { basename, dirname } from "node:path";
 
 import { logWithPrefix } from "@/helpers/log_with_prefix";
 import { parseSkillFrontMatter } from "@/skills/parse_skill_front_matter";
-import type { Skill, SkillPrefix } from "@/types";
+import type { Skill } from "@/skills/types";
+import type { SkillPrefix } from "@/types";
 
 export function readSkillBody(skill: Skill): string | null {
   const prefix: SkillPrefix = `skills.${basename(dirname(skill.path))}`;

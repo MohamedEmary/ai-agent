@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { isRecord } from "@/helpers/is_record";
 import type { LSPClient } from "@/lsp/lsp_client";
-import type { GoToDefinitionParams, LspService } from "@/lsp/types";
+import type { LspPositionParams, LspService } from "@/lsp/types";
 
 /** Creates an `LspService` backed by the supplied `LSPClient` transport. */
 export function createLspService(
@@ -34,43 +34,59 @@ export function createLspService(
     openedUris.add(uri);
   }
 
-  async function goToDefinition(params: GoToDefinitionParams): Promise<string> {
+  async function openPositionDocument(params: LspPositionParams) {
     const absolutePath = resolve(root, params.filePath);
     const uri = pathToFileURL(absolutePath).href;
     await ensureDocumentOpen(absolutePath, uri);
-
-    const response = await client.request("textDocument/definition", {
+    return {
       textDocument: { uri },
       position: {
         line: params.line - 1,
         character: params.character - 1
       }
-    });
+    };
+  }
 
+  async function goToDefinition(params: LspPositionParams): Promise<string> {
+    const requestParams = await openPositionDocument(params);
+    const response = await client.request(
+      "textDocument/definition",
+      requestParams
+    );
     const location = parseDefinitionLocation(response);
-    const targetPath = fileURLToPath(location.uri);
-    const relativePath = toRelativePath(root, targetPath);
-    const { start } = location.range;
-    const startLine = start.line + 1;
-    const startCharacter = start.character + 1;
-    return `Defined in ${relativePath}:${startLine}:${startCharacter}`;
+    const { relativePath, line, character } = toDisplayLocation(root, location);
+    return `Defined in ${relativePath}:${line}:${character}`;
   }
 
   return { goToDefinition };
 }
 
-function isDefinitionLocation(value: unknown): value is DefinitionLocation {
+function isLspLocation(value: unknown): value is LspLocation {
   if (!isRecord(value) || typeof value.uri !== "string") return false;
   if (!isRecord(value.range) || !isRecord(value.range.start)) return false;
   const start = value.range.start;
   return typeof start.line === "number" && typeof start.character === "number";
 }
 
-function parseDefinitionLocation(result: unknown): DefinitionLocation {
-  if (!isDefinitionLocation(result)) {
+function parseDefinitionLocation(result: unknown): LspLocation {
+  if (!isLspLocation(result)) {
     throw new Error("unexpected definition response");
   }
   return result;
+}
+
+function toDisplayLocation(
+  root: string,
+  location: LspLocation
+): DisplayLocation {
+  const targetPath = fileURLToPath(location.uri);
+  const relativePath = toRelativePath(root, targetPath);
+  const { start } = location.range;
+  return {
+    relativePath,
+    line: start.line + 1,
+    character: start.character + 1
+  };
 }
 
 function toRelativePath(root: string, targetPath: string): string {
@@ -83,7 +99,7 @@ function toRelativePath(root: string, targetPath: string): string {
   return relativePath.split(sep).join("/");
 }
 
-type DefinitionLocation = {
+type LspLocation = {
   readonly uri: string;
   readonly range: {
     readonly start: {
@@ -91,4 +107,10 @@ type DefinitionLocation = {
       readonly character: number;
     };
   };
+};
+
+type DisplayLocation = {
+  readonly relativePath: string;
+  readonly line: number;
+  readonly character: number;
 };

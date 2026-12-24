@@ -20,7 +20,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, returns the answer.                                                                    |
 | `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                         |
 | `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                            |
-| `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `GoToDefinitionParams`).                                                                                |
+| `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                   |
 | `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; opens each file once via `textDocument/didOpen` and handles `textDocument/definition`.  |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.                                                      |

@@ -53,7 +53,7 @@ export function createLspService(
       "textDocument/definition",
       requestParams
     );
-    const location = parseDefinitionLocation(response);
+    const location = parseLspLocation(response);
     const { relativePath, line, character } = toDisplayLocation(root, location);
     return `Defined in ${relativePath}:${line}:${character}`;
   }
@@ -64,7 +64,7 @@ export function createLspService(
       ...requestParams,
       context: { includeDeclaration: true }
     });
-    const locations = parseReferenceLocations(response);
+    const locations = parseLspLocations(response);
     if (locations.length === 0) return "No references found.";
     const displayLocations = locations.map((location) =>
       toDisplayLocation(root, location)
@@ -82,17 +82,17 @@ function isLspLocation(value: unknown): value is LspLocation {
   return typeof start.line === "number" && typeof start.character === "number";
 }
 
-function parseDefinitionLocation(result: unknown): LspLocation {
+function parseLspLocation(result: unknown): LspLocation {
   if (!isLspLocation(result)) {
-    throw new Error("unexpected definition response");
+    throw new Error("unexpected LSP location response");
   }
   return result;
 }
 
-function parseReferenceLocations(result: unknown): readonly LspLocation[] {
+function parseLspLocations(result: unknown): readonly LspLocation[] {
   if (result === null) return [];
   if (!Array.isArray(result) || !result.every(isLspLocation)) {
-    throw new Error("unexpected references response");
+    throw new Error("unexpected LSP locations response");
   }
   return result;
 }

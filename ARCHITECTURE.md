@@ -289,10 +289,10 @@ to stderr and wraps the client in `createLspService(lspClient, workspaceRoot)`
 `app/tools/builtin/lsp.ts` advertises the `LSP` tool with `operation`
 (`"goToDefinition"` or `"findReferences"`), `filePath`, and 1-based `line` and
 `character` required. `createLspService` sends `textDocument/didOpen` once per
-file URI (recording it in an internal `Set` only after `notify` succeeds), then
-sends `textDocument/definition` or `textDocument/references` (with
-`context: { includeDeclaration: true }`) using 0-based UTF-16 coordinates. It
-converts returned URIs to paths relative to `workspaceRoot` and `range.start`
+file URI at version `1` (recording it in an internal `Map` only after `notify`
+succeeds), then sends `textDocument/definition` or `textDocument/references`
+(with `context: { includeDeclaration: true }`) using 0-based UTF-16 coordinates.
+It converts returned URIs to paths relative to `workspaceRoot` and `range.start`
 back to 1-based coordinates. `goToDefinition` returns
 `Defined in <relativePath>:<line>:<character>`. `findReferences` treats `null`
 or `[]` as `No references found.`, and otherwise groups every returned location

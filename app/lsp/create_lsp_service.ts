@@ -12,16 +12,9 @@ export function createLspService(
   workspaceRoot: string
 ): LspService {
   const root = resolve(workspaceRoot);
-  const openedUris = new Set<string>();
+  const openVersions = new Map<string, number>();
 
-  async function ensureDocumentOpen(absolutePath: string, uri: string) {
-    if (openedUris.has(uri)) return;
-    const extension = extname(absolutePath).toLowerCase();
-    const languageId = client.extensionToLanguage[extension];
-    if (!languageId) {
-      throw new Error(`unsupported file extension: ${extension}`);
-    }
-    const text = readFileSync(absolutePath, "utf8");
+  async function openDocument(uri: string, languageId: string, text: string) {
     await client.notify("textDocument/didOpen", {
       textDocument: {
         uri,
@@ -30,8 +23,19 @@ export function createLspService(
         text
       }
     });
-    // Record the URI only after notify succeeds.
-    openedUris.add(uri);
+    // Record the version only after notify succeeds.
+    openVersions.set(uri, 1);
+  }
+
+  async function ensureDocumentOpen(absolutePath: string, uri: string) {
+    if (openVersions.has(uri)) return;
+    const extension = extname(absolutePath).toLowerCase();
+    const languageId = client.extensionToLanguage[extension];
+    if (!languageId) {
+      throw new Error(`unsupported file extension: ${extension}`);
+    }
+    const text = readFileSync(absolutePath, "utf8");
+    await openDocument(uri, languageId, text);
   }
 
   async function openPositionDocument(params: LspPositionParams) {

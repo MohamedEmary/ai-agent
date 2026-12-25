@@ -112,11 +112,12 @@ function toDisplayLocation(
 }
 
 function formatReferences(locations: readonly DisplayLocation[]): string {
-  const grouped = new Map<string, DisplayLocation[]>();
+  const grouped = new Map<string, string[]>();
   for (const location of locations) {
-    const entries = grouped.get(location.relativePath); // get array of entries for this file path
-    if (entries) entries.push(location);
-    else grouped.set(location.relativePath, [location]);
+    const lineText = `  Line ${location.line}:${location.character}`;
+    const lines = grouped.get(location.relativePath);
+    if (lines) lines.push(lineText);
+    else grouped.set(location.relativePath, [lineText]);
   }
 
   const referenceWord = locations.length === 1 ? "reference" : "references";
@@ -124,10 +125,7 @@ function formatReferences(locations: readonly DisplayLocation[]): string {
   const sections = [
     `Found ${locations.length} ${referenceWord} across ${grouped.size} ${fileWord}:`
   ];
-  for (const [relativePath, entries] of grouped) {
-    const lines = entries.map(
-      (entry) => `  Line ${entry.line}:${entry.character}`
-    );
+  for (const [relativePath, lines] of grouped) {
     sections.push(`${relativePath}:\n${lines.join("\n")}`);
   }
   return sections.join("\n\n");

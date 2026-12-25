@@ -58,7 +58,21 @@ export function createLspService(
     return `Defined in ${relativePath}:${line}:${character}`;
   }
 
-  return { goToDefinition };
+  async function findReferences(params: LspPositionParams): Promise<string> {
+    const requestParams = await openPositionDocument(params);
+    const response = await client.request("textDocument/references", {
+      ...requestParams,
+      context: { includeDeclaration: true }
+    });
+    const locations = parseReferenceLocations(response);
+    if (locations.length === 0) return "No references found.";
+    const displayLocations = locations.map((location) =>
+      toDisplayLocation(root, location)
+    );
+    return formatReferences(displayLocations);
+  }
+
+  return { goToDefinition, findReferences };
 }
 
 function isLspLocation(value: unknown): value is LspLocation {
@@ -75,6 +89,14 @@ function parseDefinitionLocation(result: unknown): LspLocation {
   return result;
 }
 
+function parseReferenceLocations(result: unknown): readonly LspLocation[] {
+  if (result === null) return [];
+  if (!Array.isArray(result) || !result.every(isLspLocation)) {
+    throw new Error("unexpected references response");
+  }
+  return result;
+}
+
 function toDisplayLocation(
   root: string,
   location: LspLocation
@@ -87,6 +109,28 @@ function toDisplayLocation(
     line: start.line + 1,
     character: start.character + 1
   };
+}
+
+function formatReferences(locations: readonly DisplayLocation[]): string {
+  const grouped = new Map<string, DisplayLocation[]>();
+  for (const location of locations) {
+    const entries = grouped.get(location.relativePath); // get array of entries for this file path
+    if (entries) entries.push(location);
+    else grouped.set(location.relativePath, [location]);
+  }
+
+  const referenceWord = locations.length === 1 ? "reference" : "references";
+  const fileWord = grouped.size === 1 ? "file" : "files";
+  const sections = [
+    `Found ${locations.length} ${referenceWord} across ${grouped.size} ${fileWord}:`
+  ];
+  for (const [relativePath, entries] of grouped) {
+    const lines = entries.map(
+      (entry) => `  Line ${entry.line}:${entry.character}`
+    );
+    sections.push(`${relativePath}:\n${lines.join("\n")}`);
+  }
+  return sections.join("\n\n");
 }
 
 function toRelativePath(root: string, targetPath: string): string {

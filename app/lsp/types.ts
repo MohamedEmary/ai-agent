@@ -6,4 +6,5 @@ export type LspPositionParams = {
 
 export type LspService = {
   goToDefinition(params: LspPositionParams): Promise<string>;
+  findReferences(params: LspPositionParams): Promise<string>;
 };

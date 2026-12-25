@@ -7,7 +7,7 @@ const PARAMETERS = {
   properties: {
     operation: {
       type: "string",
-      enum: ["goToDefinition"]
+      enum: ["goToDefinition", "findReferences"]
     },
     filePath: {
       type: "string",
@@ -34,7 +34,7 @@ export function createLspTool(lsp: LspService): Tool {
   return {
     name: "LSP",
     description:
-      "Find where a symbol at a given file position is defined. Input and returned line and character coordinates are one-based UTF-16.",
+      "Find where a symbol at a given file position is defined or referenced. Use goToDefinition to jump to a definition and findReferences to list all references (including the declaration). Input and returned line and character coordinates are one-based UTF-16.",
     // `minimum` is rejected by strict JSON schema mode on some providers.
     strict: false,
     parameters: PARAMETERS,

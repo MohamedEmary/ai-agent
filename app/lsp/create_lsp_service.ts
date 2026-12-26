@@ -125,8 +125,8 @@ function toDisplayLocation(
   root: string,
   location: LspLocation
 ): DisplayLocation {
-  const targetPath = fileURLToPath(location.uri);
-  const relativePath = toRelativePath(root, targetPath);
+  const absolutePath = fileURLToPath(location.uri);
+  const relativePath = toRelativePath(root, absolutePath);
   const { start } = location.range;
   return {
     relativePath,

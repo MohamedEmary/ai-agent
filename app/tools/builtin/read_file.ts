@@ -23,8 +23,8 @@ export function createReadFileTool(workspaceRoot: string): Tool {
     parameters: PARAMETERS,
     execute(args) {
       const { file_path: filePath } = parseArgs(args, PARAMETERS);
-      const target = resolveInsideWorkspace(workspaceRoot, filePath);
-      return readFileSync(target, "utf8");
+      const absolutePath = resolveInsideWorkspace(workspaceRoot, filePath);
+      return readFileSync(absolutePath, "utf8");
     }
   };
 }

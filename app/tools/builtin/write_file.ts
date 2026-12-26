@@ -34,9 +34,9 @@ export function createWriteFileTool(
     parameters: PARAMETERS,
     async execute(args) {
       const { file_path: filePath, content } = parseArgs(args, PARAMETERS);
-      const target = resolveInsideWorkspace(workspaceRoot, filePath);
-      writeFileSync(target, content, "utf8");
-      if (lsp) await lsp.syncDocument(target, content);
+      const absolutePath = resolveInsideWorkspace(workspaceRoot, filePath);
+      writeFileSync(absolutePath, content, "utf8");
+      if (lsp) await lsp.syncDocument(absolutePath, content);
       return `Wrote ${content.length} characters to ${filePath}`;
     }
   };

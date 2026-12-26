@@ -102,11 +102,15 @@ export function createLspService(
   return { goToDefinition, findReferences, syncDocument };
 }
 
+function isLspRange(value: unknown): value is LspRange {
+  if (!isRecord(value) || !isRecord(value.start)) return false;
+  const start = value.start;
+  return typeof start.line === "number" && typeof start.character === "number";
+}
+
 function isLspLocation(value: unknown): value is LspLocation {
   if (!isRecord(value) || typeof value.uri !== "string") return false;
-  if (!isRecord(value.range) || !isRecord(value.range.start)) return false;
-  const start = value.range.start;
-  return typeof start.line === "number" && typeof start.character === "number";
+  return isLspRange(value.range);
 }
 
 function parseLspLocation(result: unknown): LspLocation {
@@ -174,14 +178,16 @@ function toRelativePath(
   return relativePath.split(sep).join("/");
 }
 
+type LspRange = {
+  readonly start: {
+    readonly line: number;
+    readonly character: number;
+  };
+};
+
 type LspLocation = {
   readonly uri: string;
-  readonly range: {
-    readonly start: {
-      readonly line: number;
-      readonly character: number;
-    };
-  };
+  readonly range: LspRange;
 };
 
 type DisplayLocation = {

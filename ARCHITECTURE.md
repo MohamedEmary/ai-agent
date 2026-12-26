@@ -21,7 +21,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                                  |
 | `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                                     |
 | `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                            |
-| `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                         |
+| `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                                                      |
 | `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.fromEnvironment()`, logs startup, and returns `createLspService` or `undefined`.                                 |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LSPClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
@@ -101,6 +101,10 @@ sequenceDiagram
 - `OPENROUTER_API_KEY`: required.
 - `OPENROUTER_BASE_URL`: optional. Defaults to `https://openrouter.ai/api/v1`.
 - `OPENROUTER_MODEL`: optional. Defaults to `anthropic/claude-haiku-4.5`.
+
+`app/lsp/lsp_client.ts` reads one optional env variable:
+
+- `LSP_URL`: optional. Base URL for an external LSP HTTP transport server.
 
 `app/read_prompt.ts` reads the `-p` flag and the prompt from the command line,
 trims surrounding whitespace, and throws when either is missing or the prompt is

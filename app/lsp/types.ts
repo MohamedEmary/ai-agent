@@ -7,6 +7,8 @@ export type LspPositionParams = {
 export type LspService = {
   goToDefinition(params: LspPositionParams): Promise<string>;
   findReferences(params: LspPositionParams): Promise<string>;
-  /** Called by `write_file` after saving; not exposed as an `LSP` tool operation. */
+  /** Called by `write_file` after saving; not exposed to LLM as an `LSP` tool operation. */
   syncDocument(filePath: string, text: string): Promise<void>;
+  /** Called by the agent loop before each model request; not exposed to LLM as an `LSP` tool operation. Returns new current diagnostics or null. */
+  collectDiagnostics(): Promise<string | null>;
 };

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 
+import { isRecord } from "@/helpers/is_record";
 import { logWithPrefix } from "@/helpers/log_with_prefix";
 import { parseSkillFrontMatter } from "@/skills/parse_skill_front_matter";
 import type { Skill } from "@/skills/types";
@@ -37,10 +38,11 @@ function loadSkill(skillFilePath: string): Skill {
     throw new Error("no front-matter");
   }
 
-  const { name, description, context } = (parsed.frontMatter ?? {}) as Record<
-    string,
-    unknown
-  >;
+  if (!isRecord(parsed.frontMatter)) {
+    throw new Error("needs a name and a description");
+  }
+
+  const { name, description, context } = parsed.frontMatter;
   if (
     typeof name !== "string" ||
     !name.trim() ||

@@ -1,4 +1,4 @@
-import type { LlmClient, Message } from "@/llm/types";
+import type { LlmClient, Message, ToolMessage } from "@/llm/types";
 import type { ToolRegistry } from "@/tools/types";
 
 const DEFAULT_MAX_TURNS = 50;
@@ -7,8 +7,10 @@ export async function runAgentLoop(
   llmClient: LlmClient,
   messages: readonly Message[],
   toolRegistry: ToolRegistry,
-  maxTurns = DEFAULT_MAX_TURNS
+  options: AgentLoopOptions = {}
 ): Promise<string> {
+  const maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS;
+  const collectFeedback = options.collectFeedback;
   const history: Message[] = [...messages];
 
   for (let turn = 0; turn < maxTurns; turn++) {
@@ -16,18 +18,37 @@ export async function runAgentLoop(
     history.push(message);
 
     const toolCalls = message.toolCalls;
-    if (!toolCalls?.length) {
-      return message.content ?? "";
-    }
+    if (!toolCalls?.length) return message.content ?? "";
 
+    const toolMessages: ToolMessage[] = [];
     for (const toolCall of toolCalls) {
-      history.push({
+      toolMessages.push({
         role: "tool",
         toolCallId: toolCall.id,
         content: await toolRegistry.execute(toolCall)
       });
     }
+
+    if (collectFeedback) {
+      // Append LSP feedback to the last tool result
+      const feedback = await collectFeedback();
+      if (feedback) {
+        const lastIndex = toolMessages.length - 1;
+        const lastMessage = toolMessages[lastIndex];
+        toolMessages[lastIndex] = {
+          ...lastMessage,
+          content: `${lastMessage.content}\n\n${feedback}`
+        };
+      }
+    }
+
+    history.push(...toolMessages);
   }
 
   throw new Error(`agent: reached max turns (${maxTurns})`);
 }
+
+export type AgentLoopOptions = {
+  readonly maxTurns?: number;
+  readonly collectFeedback?: () => Promise<string | null>;
+};

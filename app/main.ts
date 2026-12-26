@@ -1,10 +1,9 @@
+import type { AgentLoopOptions } from "@/agent_loop";
 import { runAgentLoop } from "@/agent_loop";
 import { buildMessages } from "@/build_messages";
 import { readConfig } from "@/config";
 import { createOpenAIClient } from "@/llm/openai_client";
-import { createLspService } from "@/lsp/create_lsp_service";
-import { LSPClient } from "@/lsp/lsp_client";
-import type { LspService } from "@/lsp/types";
+import { connectLsp } from "@/lsp/connect_lsp";
 import { readPrompt } from "@/read_prompt";
 import { loadSkills } from "@/skills/load_skills";
 import { createCommandResolver } from "@/slash_commands/resolve_command";
@@ -22,11 +21,10 @@ async function main() {
   const messages = buildMessages(prompt, skills, resolveCommand);
 
   const workspaceRoot = process.cwd();
-  const lspClient = await LSPClient.fromEnvironment();
-  let lsp: LspService | undefined;
-  if (lspClient) {
-    console.error("LSP client connected");
-    lsp = createLspService(lspClient, workspaceRoot);
+  const lsp = await connectLsp(workspaceRoot);
+  let loopOptions: AgentLoopOptions | undefined;
+  if (lsp) {
+    loopOptions = { collectFeedback: () => lsp.collectDiagnostics() };
   }
 
   const llmClient = createOpenAIClient(config);
@@ -38,14 +36,20 @@ async function main() {
     runAgentLoop(
       llmClient,
       [{ role: "user", content: subPrompt }],
-      subagentRegistry
+      subagentRegistry,
+      loopOptions
     );
 
   const toolRegistry = createToolRegistry([
     ...sharedTools,
     createSkillTool(skills, runSubagent)
   ]);
-  const answer = await runAgentLoop(llmClient, messages, toolRegistry);
+  const answer = await runAgentLoop(
+    llmClient,
+    messages,
+    toolRegistry,
+    loopOptions
+  );
   console.log(answer);
 }
 

@@ -26,7 +26,7 @@ export function createWriteFileTool(
   lsp?: LspService
 ): Tool {
   const description = lsp
-    ? "Write content to a file. Use this tool for edits so changes stay synced with the LSP server."
+    ? "Write content to a file. Use this tool for edits so changes stay synced with the LSP server. New LSP diagnostics may arrive in later tool results inside <new-diagnostics> tags; use them to fix errors."
     : "Write content to a file";
   return {
     name: "write_file",

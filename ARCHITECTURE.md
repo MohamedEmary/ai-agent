@@ -11,44 +11,45 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 
 ## Files
 
-| File                                        | Role                                                                                                                                      |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/main.ts`                               | Entry point. Wires config, skills, messages, LSP client/service, tool factories, subagent runner, and LLM client, then prints the answer. |
-| `app/config.ts`                             | Reads the three env values.                                                                                                               |
-| `app/read_prompt.ts`                        | Reads the `-p` flag and the prompt from the command line.                                                                                 |
-| `app/build_messages.ts`                     | Turns a prompt and a skill catalog into the starting `Message[]`.                                                                         |
-| `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, returns the answer.                                                                    |
-| `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                         |
-| `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                            |
-| `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                   |
-| `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                |
-| `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; tracks open document versions, syncs `didOpen`/`didChange`, handles lookups.            |
-| `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.                                                      |
-| `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                            |
-| `app/helpers/is_record.ts`                  | Returns true when a value is a non-null, non-array object.                                                                                |
-| `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                        |
-| `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                             |
-| `app/helpers/resolve_inside_workspace.ts`   | Resolves a path relative to `workspaceRoot` and rejects escapes.                                                                          |
-| `app/helpers/substitute_args.ts`            | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.                                                                            |
-| `app/skills/types.ts`                       | Feature contract types for skills (`SkillContext`, `Skill`).                                                                              |
-| `app/skills/load_skills.ts`                 | Reads `.claude/skills/*/SKILL.md` front-matter (including optional `context: fork`) into `Skill` objects.                                 |
-| `app/skills/build_skills_prompt.ts`         | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`.                                                |
-| `app/skills/find_skill.ts`                  | Finds a `Skill` by exact front-matter `name`, or returns `null`.                                                                          |
-| `app/skills/read_skill_body.ts`             | Reads a `Skill` body with its folder header from `skill.path`, or returns `null`.                                                         |
-| `app/skills/parse_skill_front_matter.ts`    | Parses a `SKILL.md` into its front matter and skill body.                                                                                 |
-| `app/slash_commands/types.ts`               | Feature contract types for slash commands (`CommandResolver`).                                                                            |
-| `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`.                                                   |
-| `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens, stops at the first miss, and returns substituted bodies (`string[]`) or `null`.             |
-| `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` returning `string` or `null` over non-forked skills.                                  |
-| `app/tools/types.ts`                        | Tool plugin contract: `RunSubagent`, `Tool` (`execute(args)`), and async `ToolRegistry`.                                                  |
-| `app/tools/registry.ts`                     | `createToolRegistry`: validates unique names, builds `ToolSpec` definitions, and awaits `ToolCall` execution safely.                      |
-| `app/tools/parse_args.ts`                   | Shared schema-driven argument validator and type inferencer for tool plugins.                                                             |
-| `app/tools/tool_sets.ts`                    | Exports `createSharedTools` (`read_file`, `write_file`, `bash`, and optional `LSP`) used by both main and subagent registries.            |
-| `app/tools/builtin/read_file.ts`            | `createReadFileTool`: schema + workspace-scoped UTF-8 reader.                                                                             |
-| `app/tools/builtin/write_file.ts`           | `createWriteFileTool`: schema + workspace-scoped UTF-8 writer, with optional `LspService` sync after saving.                              |
-| `app/tools/builtin/bash.ts`                 | `createBashTool`: schema + workspace-scoped shell runner.                                                                                 |
-| `app/tools/builtin/skill.ts`                | `createSkillTool`: schema + skill loader with optional args and forked subagent execution.                                                |
-| `app/tools/builtin/lsp.ts`                  | `createLspTool`: `goToDefinition` and `findReferences` schema (`filePath`, 1-based `line` and `character`) backed by `LspService`.        |
+| File                                        | Role                                                                                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/main.ts`                               | Entry point. Wires config, skills, messages, `connectLsp`, `loopOptions`, tool factories, subagent runner, and LLM client, then prints the answer. |
+| `app/config.ts`                             | Reads the three env values.                                                                                                                        |
+| `app/read_prompt.ts`                        | Reads the `-p` flag and the prompt from the command line.                                                                                          |
+| `app/build_messages.ts`                     | Turns a prompt and a skill catalog into the starting `Message[]`.                                                                                  |
+| `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, appends optional `collectFeedback` output to the last tool result, returns the answer.          |
+| `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                                  |
+| `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                                     |
+| `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                            |
+| `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                         |
+| `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.fromEnvironment()`, logs startup, and returns `createLspService` or `undefined`.                                 |
+| `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LSPClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
+| `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
+| `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
+| `app/helpers/is_record.ts`                  | Returns true when a value is a non-null, non-array object.                                                                                         |
+| `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                                 |
+| `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                                      |
+| `app/helpers/resolve_inside_workspace.ts`   | Resolves a path relative to `workspaceRoot` and rejects escapes.                                                                                   |
+| `app/helpers/substitute_args.ts`            | Substitutes `$ARGUMENTS`, `$ARGUMENTS[n]`, and `$n` in a body.                                                                                     |
+| `app/skills/types.ts`                       | Feature contract types for skills (`SkillContext`, `Skill`).                                                                                       |
+| `app/skills/load_skills.ts`                 | Reads `.claude/skills/*/SKILL.md` front-matter (including optional `context: fork`) into `Skill` objects.                                          |
+| `app/skills/build_skills_prompt.ts`         | Builds the system prompt text from a catalog with `Skill` instructions, or returns `null`.                                                         |
+| `app/skills/find_skill.ts`                  | Finds a `Skill` by exact front-matter `name`, or returns `null`.                                                                                   |
+| `app/skills/read_skill_body.ts`             | Reads a `Skill` body with its folder header from `skill.path`, or returns `null`.                                                                  |
+| `app/skills/parse_skill_front_matter.ts`    | Parses a `SKILL.md` into its front matter and skill body.                                                                                          |
+| `app/slash_commands/types.ts`               | Feature contract types for slash commands (`CommandResolver`).                                                                                     |
+| `app/slash_commands/parse_command_line.ts`  | `parseCommandLine`: tokenizes the leading `/name` run and each token's trailing `rest`.                                                            |
+| `app/slash_commands/expand_command_line.ts` | `expandCommandLine`: resolves leading tokens, stops at the first miss, and returns substituted bodies (`string[]`) or `null`.                      |
+| `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` returning `string` or `null` over non-forked skills.                                           |
+| `app/tools/types.ts`                        | Tool plugin contract: `RunSubagent`, `Tool` (`execute(args)`), and async `ToolRegistry`.                                                           |
+| `app/tools/registry.ts`                     | `createToolRegistry`: validates unique names, builds `ToolSpec` definitions, and awaits `ToolCall` execution safely.                               |
+| `app/tools/parse_args.ts`                   | Shared schema-driven argument validator and type inferencer for tool plugins.                                                                      |
+| `app/tools/tool_sets.ts`                    | Exports `createSharedTools` (`read_file`, `write_file`, `bash`, and optional `LSP`) used by both main and subagent registries.                     |
+| `app/tools/builtin/read_file.ts`            | `createReadFileTool`: schema + workspace-scoped UTF-8 reader.                                                                                      |
+| `app/tools/builtin/write_file.ts`           | `createWriteFileTool`: schema + workspace-scoped UTF-8 writer, with optional `LspService` sync after saving.                                       |
+| `app/tools/builtin/bash.ts`                 | `createBashTool`: schema + workspace-scoped shell runner.                                                                                          |
+| `app/tools/builtin/skill.ts`                | `createSkillTool`: schema + skill loader with optional args and forked subagent execution.                                                         |
+| `app/tools/builtin/lsp.ts`                  | `createLspTool`: `goToDefinition` and `findReferences` schema (`filePath`, 1-based `line` and `character`) backed by `LspService`.                 |
 
 ## Request flow
 
@@ -65,23 +66,27 @@ sequenceDiagram
   Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills)
   Main->>Msgs: buildMessages(prompt, skills, resolveCommand)
   Msgs-->>Main: messages
-  opt LSP_URL is set
-    Main->>Main: await LSPClient.fromEnvironment(), stderr "LSP client connected", createLspService(lspClient, workspaceRoot)
+  Main->>Main: lsp = await connectLsp(workspaceRoot)
+  opt lsp is defined
+    Main->>Main: loopOptions = { collectFeedback: () => lsp.collectDiagnostics() }
   end
   Main->>Main: createOpenAIClient(config), createSharedTools({ workspaceRoot, lsp }), subagentRegistry, runSubagent
   Main->>Main: toolRegistry = createToolRegistry([...sharedTools, createSkillTool(skills, runSubagent)])
-  Main->>AgentLoop: runAgentLoop(llmClient, messages, toolRegistry)
+  Main->>AgentLoop: runAgentLoop(llmClient, messages, toolRegistry, loopOptions)
   loop up to maxTurns until the model answers without tool calls
     AgentLoop->>LLM: complete(history, toolRegistry.definitions)
     LLM-->>AgentLoop: AssistantMessage
     alt message has toolCalls
       AgentLoop->>Tool: await toolRegistry.execute(toolCall)
       opt Skill tool with context: fork
-        Tool->>AgentLoop: await runSubagent(subPrompt) using subagentRegistry
+        Tool->>AgentLoop: await runSubagent(subPrompt) using subagentRegistry and loopOptions
         AgentLoop-->>Tool: subagent answer
       end
       Tool-->>AgentLoop: tool result or error text
-      AgentLoop->>AgentLoop: append ToolMessage to history
+      opt options.collectFeedback is set
+        AgentLoop->>AgentLoop: await collectFeedback(), append feedback to the last ToolMessage
+      end
+      AgentLoop->>AgentLoop: append ToolMessages to history
     else no toolCalls
       AgentLoop-->>Main: answer string
       Main->>Shell: console.log(answer)
@@ -234,10 +239,11 @@ shape is `<context>: <message>`. Registry-level errors use `tools`, tool
 execution failures use `tools.<tool name>` (for example
 `tools.read_file: expected { file_path: string }`), and skills use
 `skills.<skill folder>` (for example `skills.bad: no front-matter`). A failure
-outside one skill, such as the glob itself, uses `skills`. `app/types.ts`
-defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | SkillPrefix`),
-and `LogPrefix` (`ThrowPrefix | "skills"`), so a typo in any prefix fails the
-type check.
+outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | SkillPrefix`),
+and `LogPrefix` (`ThrowPrefix | "skills" | "lsp"`), so a typo in any prefix fails the
+type check. `app/lsp/create_lsp_service.ts` logs `lsp: <message>` when
+polling or parsing LSP notifications fails, and returns `null` so the loop
+continues.
 
 Tool failures go back to the model as tool message text, so the loop continues.
 Skill failures are caught per file in `app/skills/load_skills.ts` and printed to
@@ -279,18 +285,24 @@ in `createSharedTools`.
 ## LSP
 
 `app/lsp/lsp_client.ts` holds the `LSPClient` HTTP transport. At
-startup, `app/main.ts` calls `await LSPClient.fromEnvironment()`. When
-`LSP_URL` is unset, it returns `null`, no LSP message is logged,
+startup, `app/main.ts` calls `await connectLsp(workspaceRoot)`
+(`app/lsp/connect_lsp.ts`), which calls `LSPClient.fromEnvironment()`. When
+`LSP_URL` is unset, it returns `undefined`, no LSP message is logged,
 and `createSharedTools` omits `LSP` from both `toolRegistry` and
-`subagentRegistry`. When configured, `app/main.ts` logs `LSP client connected`
-to stderr and wraps the client in `createLspService(lspClient, workspaceRoot)`
-(`app/lsp/create_lsp_service.ts`).
+`subagentRegistry`. When configured, `connectLsp` logs `LSP client connected`
+to stderr and returns `createLspService(lspClient, workspaceRoot)`
+(`app/lsp/create_lsp_service.ts`). `app/main.ts` then passes
+`loopOptions = { collectFeedback: () => lsp.collectDiagnostics() }` to both
+`runSubagent` and `runAgentLoop`.
 
 `app/tools/builtin/lsp.ts` advertises the `LSP` tool with `operation`
 (`"goToDefinition"` or `"findReferences"`), `filePath`, and 1-based `line` and
-`character` required. `createLspService` tracks open document versions in an
-internal `Map` (recording or advancing the version only after `notify`
-succeeds). Navigation sends `textDocument/didOpen` once per file URI at version
+`character` required. `createLspService` resolves each file through
+`resolveDocument(filePath)` (keeping the original `absolutePath` for `uri`, and
+computing a canonical `relativePath` via `realpathSync` with a `relative`
+fallback) and tracks open document versions in `openVersions` keyed by
+`relativePath` (recording or advancing the version only after `notify`
+succeeds). Navigation sends `textDocument/didOpen` once per file at version
 `1`, then sends `textDocument/definition` or `textDocument/references` (with
 `context: { includeDeclaration: true }`) using 0-based UTF-16 coordinates. It
 converts returned URIs to paths relative to `workspaceRoot` and `range.start`
@@ -301,12 +313,30 @@ or `[]` as `No references found.`, and otherwise groups every returned location
 `Found <N> reference(s) across <M> file(s):` followed by `<relativePath>:` and
 indented `Line <line>:<character>` lines.
 
-When `lsp` is defined, `write_file` awaits
+When `lsp` is defined, `write_file` expands its description to mention syncing
+and `<new-diagnostics>` feedback, and awaits
 `lsp.syncDocument(absolutePath, content)` after `writeFileSync` succeeds and
 before returning its result. `syncDocument` checks `extensionToLanguage` and skips unsupported extensions; for supported
-files, it sends `textDocument/didOpen` at version `1` if the URI is not yet
+files, it sends `textDocument/didOpen` at version `1` if the file is not yet
 open, or `textDocument/didChange` with `version + 1` and the full saved text
 in `contentChanges` if it is already open.
+
+Before each follow-up model request, `runAgentLoop` calls
+`options.collectFeedback()` (wired to `lsp.collectDiagnostics()`) after all
+tool calls in that turn finish, and appends any returned text to the last
+`ToolMessage` before pushing the turn's `toolMessages` onto `history`.
+`collectDiagnostics()` calls `client.notifications(notificationsCursor, 0)`
+(starting at `0`) and always updates `notificationsCursor` with the returned
+cursor, even for empty or unrelated batches. It accepts only
+`textDocument/publishDiagnostics` notifications with `file://` URIs whose
+`version` is absent (`undefined`/`null`) or matches `openVersions.get(relativePath)`.
+The latest accepted report for each file in a batch replaces earlier ones
+(an empty `diagnostics` array clears `currentFileDiagnostics` for that file).
+`diffDiagnostics` compares 1-based `${line}:${character}:${message}` keys
+against `currentFileDiagnostics`, suppresses repeats, and formats only new
+issues inside `<new-diagnostics>...</new-diagnostics>`. Errors while polling
+or parsing the notifications response are logged with `logWithPrefix("lsp", err)`
+and return `null`.
 
 ## LLM client
 

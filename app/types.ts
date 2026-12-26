@@ -1,4 +1,4 @@
 export type ToolPrefix = "tools" | `tools.${string}`;
 export type SkillPrefix = `skills.${string}`;
 export type ThrowPrefix = ToolPrefix | SkillPrefix;
-export type LogPrefix = ThrowPrefix | "skills";
+export type LogPrefix = ThrowPrefix | "skills" | "lsp";

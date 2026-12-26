@@ -38,6 +38,26 @@ export function createLspService(
     await openDocument(uri, languageId, text);
   }
 
+  async function syncDocument(filePath: string, text: string): Promise<void> {
+    const absolutePath = resolve(root, filePath);
+    const extension = extname(absolutePath).toLowerCase();
+    const languageId = client.extensionToLanguage[extension];
+    if (!languageId) return;
+    const uri = pathToFileURL(absolutePath).href;
+    const currentVersion = openVersions.get(uri);
+    if (currentVersion === undefined) {
+      await openDocument(uri, languageId, text);
+      return;
+    }
+    const nextVersion = currentVersion + 1;
+    await client.notify("textDocument/didChange", {
+      textDocument: { uri, version: nextVersion },
+      contentChanges: [{ text }]
+    });
+    // Advance the version only after notify succeeds.
+    openVersions.set(uri, nextVersion);
+  }
+
   async function openPositionDocument(params: LspPositionParams) {
     const absolutePath = resolve(root, params.filePath);
     const uri = pathToFileURL(absolutePath).href;
@@ -76,7 +96,7 @@ export function createLspService(
     return formatReferences(displayLocations);
   }
 
-  return { goToDefinition, findReferences };
+  return { goToDefinition, findReferences, syncDocument };
 }
 
 function isLspLocation(value: unknown): value is LspLocation {

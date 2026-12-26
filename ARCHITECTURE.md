@@ -22,7 +22,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                            |
 | `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                   |
 | `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                |
-| `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; opens each file once via `textDocument/didOpen`, handles `definition` and `references`. |
+| `app/lsp/create_lsp_service.ts`             | `createLspService`: adapter wrapping `LSPClient`; tracks open document versions, syncs `didOpen`/`didChange`, handles lookups.            |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`.                                                      |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                            |
 | `app/helpers/is_record.ts`                  | Returns true when a value is a non-null, non-array object.                                                                                |
@@ -45,7 +45,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/tools/parse_args.ts`                   | Shared schema-driven argument validator and type inferencer for tool plugins.                                                             |
 | `app/tools/tool_sets.ts`                    | Exports `createSharedTools` (`read_file`, `write_file`, `bash`, and optional `LSP`) used by both main and subagent registries.            |
 | `app/tools/builtin/read_file.ts`            | `createReadFileTool`: schema + workspace-scoped UTF-8 reader.                                                                             |
-| `app/tools/builtin/write_file.ts`           | `createWriteFileTool`: schema + workspace-scoped UTF-8 writer.                                                                            |
+| `app/tools/builtin/write_file.ts`           | `createWriteFileTool`: schema + workspace-scoped UTF-8 writer, with optional `LspService` sync after saving.                              |
 | `app/tools/builtin/bash.ts`                 | `createBashTool`: schema + workspace-scoped shell runner.                                                                                 |
 | `app/tools/builtin/skill.ts`                | `createSkillTool`: schema + skill loader with optional args and forked subagent execution.                                                |
 | `app/tools/builtin/lsp.ts`                  | `createLspTool`: `goToDefinition` and `findReferences` schema (`filePath`, 1-based `line` and `character`) backed by `LspService`.        |
@@ -288,17 +288,25 @@ to stderr and wraps the client in `createLspService(lspClient, workspaceRoot)`
 
 `app/tools/builtin/lsp.ts` advertises the `LSP` tool with `operation`
 (`"goToDefinition"` or `"findReferences"`), `filePath`, and 1-based `line` and
-`character` required. `createLspService` sends `textDocument/didOpen` once per
-file URI at version `1` (recording it in an internal `Map` only after `notify`
-succeeds), then sends `textDocument/definition` or `textDocument/references`
-(with `context: { includeDeclaration: true }`) using 0-based UTF-16 coordinates.
-It converts returned URIs to paths relative to `workspaceRoot` and `range.start`
+`character` required. `createLspService` tracks open document versions in an
+internal `Map` (recording or advancing the version only after `notify`
+succeeds). Navigation sends `textDocument/didOpen` once per file URI at version
+`1`, then sends `textDocument/definition` or `textDocument/references` (with
+`context: { includeDeclaration: true }`) using 0-based UTF-16 coordinates. It
+converts returned URIs to paths relative to `workspaceRoot` and `range.start`
 back to 1-based coordinates. `goToDefinition` returns
 `Defined in <relativePath>:<line>:<character>`. `findReferences` treats `null`
 or `[]` as `No references found.`, and otherwise groups every returned location
 (keeping multiple entries in the same file separate) as
 `Found <N> reference(s) across <M> file(s):` followed by `<relativePath>:` and
 indented `Line <line>:<character>` lines.
+
+When `lsp` is defined, `write_file` awaits `lsp.syncDocument(target, content)`
+after `writeFileSync` succeeds and before returning its result. `syncDocument`
+checks `extensionToLanguage` and skips unsupported extensions; for supported
+files, it sends `textDocument/didOpen` at version `1` if the URI is not yet
+open, or `textDocument/didChange` with `version + 1` and the full saved text
+in `contentChanges` if it is already open.
 
 ## LLM client
 

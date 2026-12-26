@@ -14,7 +14,7 @@ export function createSharedTools({
   const root = resolve(workspaceRoot);
   const tools: Tool[] = [
     createReadFileTool(root),
-    createWriteFileTool(root),
+    createWriteFileTool(root, lsp),
     createBashTool(root)
   ];
   if (lsp) {

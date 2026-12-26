@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 
 import { resolveInsideWorkspace } from "@/helpers/resolve_inside_workspace";
+import type { LspService } from "@/lsp/types";
 import { parseArgs } from "@/tools/parse_args";
 import type { Tool } from "@/tools/types";
 
@@ -20,15 +21,22 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
-export function createWriteFileTool(workspaceRoot: string): Tool {
+export function createWriteFileTool(
+  workspaceRoot: string,
+  lsp?: LspService
+): Tool {
+  const description = lsp
+    ? "Write content to a file. Use this tool for edits so changes stay synced with the LSP server."
+    : "Write content to a file";
   return {
     name: "write_file",
-    description: "Write content to a file",
+    description,
     parameters: PARAMETERS,
-    execute(args) {
+    async execute(args) {
       const { file_path: filePath, content } = parseArgs(args, PARAMETERS);
       const target = resolveInsideWorkspace(workspaceRoot, filePath);
       writeFileSync(target, content, "utf8");
+      if (lsp) await lsp.syncDocument(target, content);
       return `Wrote ${content.length} characters to ${filePath}`;
     }
   };

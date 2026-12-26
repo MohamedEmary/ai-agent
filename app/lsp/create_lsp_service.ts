@@ -14,56 +14,66 @@ export function createLspService(
   const absoluteWorkspaceRoot = resolve(workspaceRoot);
   const openVersions = new Map<string, number>();
 
-  async function openDocument(uri: string, languageId: string, text: string) {
+  function resolveDocument(filePath: string): DocumentPaths {
+    const absolutePath = resolve(absoluteWorkspaceRoot, filePath);
+    return {
+      absolutePath,
+      uri: pathToFileURL(absolutePath).href
+    };
+  }
+
+  async function openDocument(
+    doc: DocumentPaths,
+    languageId: string,
+    text: string
+  ) {
     await client.notify("textDocument/didOpen", {
       textDocument: {
-        uri,
+        uri: doc.uri,
         languageId,
         version: 1,
         text
       }
     });
     // Record the version only after notify succeeds.
-    openVersions.set(uri, 1);
+    openVersions.set(doc.uri, 1);
   }
 
-  async function ensureDocumentOpen(absolutePath: string, uri: string) {
-    if (openVersions.has(uri)) return;
-    const extension = extname(absolutePath).toLowerCase();
+  async function ensureDocumentOpen(doc: DocumentPaths) {
+    if (openVersions.has(doc.uri)) return;
+    const extension = extname(doc.absolutePath).toLowerCase();
     const languageId = client.extensionToLanguage[extension];
     if (!languageId) {
       throw new Error(`unsupported file extension: ${extension}`);
     }
-    const text = readFileSync(absolutePath, "utf8");
-    await openDocument(uri, languageId, text);
+    const text = readFileSync(doc.absolutePath, "utf8");
+    await openDocument(doc, languageId, text);
   }
 
   async function syncDocument(filePath: string, text: string): Promise<void> {
-    const absolutePath = resolve(absoluteWorkspaceRoot, filePath);
-    const extension = extname(absolutePath).toLowerCase();
+    const extension = extname(filePath).toLowerCase();
     const languageId = client.extensionToLanguage[extension];
     if (!languageId) return;
-    const uri = pathToFileURL(absolutePath).href;
-    const currentVersion = openVersions.get(uri);
+    const doc = resolveDocument(filePath);
+    const currentVersion = openVersions.get(doc.uri);
     if (currentVersion === undefined) {
-      await openDocument(uri, languageId, text);
+      await openDocument(doc, languageId, text);
       return;
     }
     const nextVersion = currentVersion + 1;
     await client.notify("textDocument/didChange", {
-      textDocument: { uri, version: nextVersion },
+      textDocument: { uri: doc.uri, version: nextVersion },
       contentChanges: [{ text }]
     });
     // Advance the version only after notify succeeds.
-    openVersions.set(uri, nextVersion);
+    openVersions.set(doc.uri, nextVersion);
   }
 
   async function openPositionDocument(params: LspPositionParams) {
-    const absolutePath = resolve(absoluteWorkspaceRoot, params.filePath);
-    const uri = pathToFileURL(absolutePath).href;
-    await ensureDocumentOpen(absolutePath, uri);
+    const doc = resolveDocument(params.filePath);
+    await ensureDocumentOpen(doc);
     return {
-      textDocument: { uri },
+      textDocument: { uri: doc.uri },
       position: {
         line: params.line - 1,
         character: params.character - 1
@@ -194,4 +204,9 @@ type DisplayLocation = {
   readonly relativePath: string;
   readonly line: number;
   readonly character: number;
+};
+
+type DocumentPaths = {
+  readonly absolutePath: string;
+  readonly uri: string;
 };

@@ -8,13 +8,13 @@ export function resolveInsideWorkspace(
   const absoluteWorkspaceRoot = resolve(workspaceRoot);
   const absolutePath = resolve(absoluteWorkspaceRoot, filePath);
   // A root such as "/" or "C:\" already ends with `sep`.
-  const rootPrefix = absoluteWorkspaceRoot.endsWith(sep)
+  const workspaceRootPrefix = absoluteWorkspaceRoot.endsWith(sep)
     ? absoluteWorkspaceRoot
     : absoluteWorkspaceRoot + sep;
   // Reject everything outside the workspace root, except the root itself.
   if (
     absolutePath !== absoluteWorkspaceRoot &&
-    !absolutePath.startsWith(rootPrefix)
+    !absolutePath.startsWith(workspaceRootPrefix)
   ) {
     throw new Error(`path escapes workspace: ${filePath}`);
   }

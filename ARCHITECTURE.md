@@ -301,9 +301,9 @@ or `[]` as `No references found.`, and otherwise groups every returned location
 `Found <N> reference(s) across <M> file(s):` followed by `<relativePath>:` and
 indented `Line <line>:<character>` lines.
 
-When `lsp` is defined, `write_file` awaits `lsp.syncDocument(target, content)`
-after `writeFileSync` succeeds and before returning its result. `syncDocument`
-checks `extensionToLanguage` and skips unsupported extensions; for supported
+When `lsp` is defined, `write_file` awaits
+`lsp.syncDocument(absolutePath, content)` after `writeFileSync` succeeds and
+before returning its result. `syncDocument` checks `extensionToLanguage` and skips unsupported extensions; for supported
 files, it sends `textDocument/didOpen` at version `1` if the URI is not yet
 open, or `textDocument/didChange` with `version + 1` and the full saved text
 in `contentChanges` if it is already open.

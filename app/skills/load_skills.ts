@@ -11,12 +11,15 @@ export function loadSkills(): Skill[] {
   const skills: Skill[] = [];
   try {
     // iterable of paths to SKILL.md files
-    for (const path of pattern.scanSync({ dot: true, followSymlinks: true })) {
+    for (const skillFilePath of pattern.scanSync({
+      dot: true,
+      followSymlinks: true
+    })) {
       try {
-        skills.push(loadSkill(path));
+        skills.push(loadSkill(skillFilePath));
       } catch (err) {
         // Failing to load a skill shouldn't prevent loading other skills
-        const prefix: SkillPrefix = `skills.${basename(dirname(path))}`;
+        const prefix: SkillPrefix = `skills.${basename(dirname(skillFilePath))}`;
         logWithPrefix(prefix, err);
       }
     }
@@ -27,8 +30,8 @@ export function loadSkills(): Skill[] {
   return skills;
 }
 
-function loadSkill(path: string): Skill {
-  const content = readFileSync(path, "utf8");
+function loadSkill(skillFilePath: string): Skill {
+  const content = readFileSync(skillFilePath, "utf8");
   const parsed = parseSkillFrontMatter(content);
   if (!parsed) {
     throw new Error("no front-matter");
@@ -47,7 +50,7 @@ function loadSkill(path: string): Skill {
     throw new Error("needs a name and a description");
   }
 
-  const skill: Skill = { name, description, path };
+  const skill: Skill = { name, description, path: skillFilePath };
   if (context === "fork") {
     skill.context = context;
   }

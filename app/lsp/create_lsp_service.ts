@@ -125,11 +125,11 @@ function parseLspLocations(result: unknown): readonly LspLocation[] {
 }
 
 function toDisplayLocation(
-  root: string,
+  workspaceRoot: string,
   location: LspLocation
 ): DisplayLocation {
   const absolutePath = fileURLToPath(location.uri);
-  const relativePath = toRelativePath(root, absolutePath);
+  const relativePath = toRelativePath(workspaceRoot, absolutePath);
   const { start } = location.range;
   return {
     relativePath,
@@ -158,12 +158,18 @@ function formatReferences(locations: readonly DisplayLocation[]): string {
   return sections.join("\n\n");
 }
 
-function toRelativePath(root: string, targetPath: string): string {
+function toRelativePath(
+  workspaceRoot: string,
+  absoluteFilePath: string
+): string {
   let relativePath: string;
   try {
-    relativePath = relative(realpathSync(root), realpathSync(targetPath));
+    relativePath = relative(
+      realpathSync(workspaceRoot),
+      realpathSync(absoluteFilePath)
+    );
   } catch {
-    relativePath = relative(root, targetPath);
+    relativePath = relative(workspaceRoot, absoluteFilePath);
   }
   return relativePath.split(sep).join("/");
 }

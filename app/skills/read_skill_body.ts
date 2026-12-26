@@ -22,8 +22,8 @@ export function readSkillBody(skill: Skill): string | null {
       return null;
     }
 
-    const dir = dirname(skill.path);
-    return `Skill: ${skill.name} (located at ${dir})\nPaths in the instructions below are relative to that folder.\n\n${body}`;
+    const skillFolderPath = dirname(skill.path);
+    return `Skill: ${skill.name} (located at ${skillFolderPath})\nPaths in the instructions below are relative to that folder.\n\n${body}`;
   } catch (err) {
     logWithPrefix(prefix, err);
     return null;

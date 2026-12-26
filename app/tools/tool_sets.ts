@@ -11,11 +11,11 @@ export function createSharedTools({
   workspaceRoot,
   lsp
 }: SharedToolDeps): readonly Tool[] {
-  const root = resolve(workspaceRoot);
+  const absoluteWorkspaceRoot = resolve(workspaceRoot);
   const tools: Tool[] = [
-    createReadFileTool(root),
-    createWriteFileTool(root, lsp),
-    createBashTool(root)
+    createReadFileTool(absoluteWorkspaceRoot),
+    createWriteFileTool(absoluteWorkspaceRoot, lsp),
+    createBashTool(absoluteWorkspaceRoot)
   ];
   if (lsp) {
     tools.push(createLspTool(lsp));

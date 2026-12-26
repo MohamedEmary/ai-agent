@@ -11,7 +11,7 @@ export function createLspService(
   client: LSPClient,
   workspaceRoot: string
 ): LspService {
-  const root = resolve(workspaceRoot);
+  const absoluteWorkspaceRoot = resolve(workspaceRoot);
   const openVersions = new Map<string, number>();
 
   async function openDocument(uri: string, languageId: string, text: string) {
@@ -39,7 +39,7 @@ export function createLspService(
   }
 
   async function syncDocument(filePath: string, text: string): Promise<void> {
-    const absolutePath = resolve(root, filePath);
+    const absolutePath = resolve(absoluteWorkspaceRoot, filePath);
     const extension = extname(absolutePath).toLowerCase();
     const languageId = client.extensionToLanguage[extension];
     if (!languageId) return;
@@ -59,7 +59,7 @@ export function createLspService(
   }
 
   async function openPositionDocument(params: LspPositionParams) {
-    const absolutePath = resolve(root, params.filePath);
+    const absolutePath = resolve(absoluteWorkspaceRoot, params.filePath);
     const uri = pathToFileURL(absolutePath).href;
     await ensureDocumentOpen(absolutePath, uri);
     return {
@@ -78,7 +78,10 @@ export function createLspService(
       requestParams
     );
     const location = parseLspLocation(response);
-    const { relativePath, line, character } = toDisplayLocation(root, location);
+    const { relativePath, line, character } = toDisplayLocation(
+      absoluteWorkspaceRoot,
+      location
+    );
     return `Defined in ${relativePath}:${line}:${character}`;
   }
 
@@ -91,7 +94,7 @@ export function createLspService(
     const locations = parseLspLocations(response);
     if (locations.length === 0) return "No references found.";
     const displayLocations = locations.map((location) =>
-      toDisplayLocation(root, location)
+      toDisplayLocation(absoluteWorkspaceRoot, location)
     );
     return formatReferences(displayLocations);
   }

@@ -21,7 +21,6 @@ export function createSkillTool(
   skills: readonly Skill[],
   runSubagent: RunSubagent
 ): Tool {
-  const frozenSkills = Object.freeze([...skills]);
   return defineTool({
     name: "Skill",
     description: "Load a skill's instructions into the conversation",
@@ -31,7 +30,7 @@ export function createSkillTool(
     async execute({ name: skillName, args }) {
       const skillArgs = args ?? "";
 
-      const skill = findSkill(frozenSkills, skillName);
+      const skill = findSkill(skills, skillName);
       if (!skill) {
         throw new Error(`unknown skill "${skillName}"`);
       }

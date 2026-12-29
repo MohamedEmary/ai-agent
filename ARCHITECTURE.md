@@ -154,7 +154,7 @@ and resolver as arguments, so it has no filesystem dependency.
 
 For model-invoked skills, `app/tools/builtin/skill.ts` exposes the `Skill` tool
 with required `name` and optional `args` string parameters (`strict: false`).
-It validates a non-empty `name`, looks up the skill in its frozen `skills` list,
+It validates a non-empty `name`, looks up the skill in `skills`,
 loads the body via `readSkillBody(skill)` (throwing an error for unknown or
 unreadable skills), and applies `substituteArgs(body, args ?? "")`. Inline
 skills return the substituted body directly.
@@ -269,7 +269,7 @@ Each tool lives in one self-contained module under `app/tools/builtin/` with its
 Zod schema (`z.object(...)`) and `defineTool` factory co-located
 (`createReadFileTool`, `createWriteFileTool`, `createBashTool`,
 `createSkillTool`, and `createLspTool`). Each factory receives only the
-dependencies it needs and normalizes or freezes them once at creation.
+dependencies it needs and normalizes them once at creation.
 `defineTool` converts the schema with `z.toJSONSchema(schema, { target: "draft-7" })`
 (stripping `$schema`) and validates incoming arguments with `parseArgs(args, schema)`
 before calling `execute`. On mismatch, `parseArgs` joins Zod issue messages with

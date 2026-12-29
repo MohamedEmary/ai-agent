@@ -1,0 +1,32 @@
+# Run locally with act (requires Docker):
+#   act pull_request --container-architecture linux/amd64
+#   act push --container-architecture linux/amd64
+# Use linux/amd64 on Apple Silicon to match ubuntu-latest (x64); omit it to run native arm64.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - run: bun run fmt:check
+      - run: bun run lint
+      - run: bunx tsc --noEmit
+      - run: bun build --compile app/main.ts --outfile dist/ai-agent

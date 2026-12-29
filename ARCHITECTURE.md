@@ -65,7 +65,7 @@ sequenceDiagram
   participant Tool as app/tools/
 
   Shell->>Main: -p <prompt>
-  Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills)
+  Main->>Main: readConfig(), readPrompt(), loadSkills(workspaceRoot), createCommandResolver(skills)
   Main->>Msgs: buildMessages(prompt, skills, resolveCommand)
   Msgs-->>Main: messages
   Main->>Main: lsp = await connectLsp(workspaceRoot, config.lspUrl)
@@ -122,8 +122,7 @@ fall back to their defaults (or `undefined` for `LSP_URL`). Invalid values for
 ## Skills
 
 Skills are discovered once at startup by `app/skills/load_skills.ts` with
-`Bun.Glob`. The pattern `.claude/skills/*/SKILL.md` is relative to the working
-directory, one level deep, follows symlinked folders, and sets `dot: true`
+`Bun.Glob`. The pattern `.claude/skills/*/SKILL.md` is relative to `workspaceRoot`, one level deep, follows symlinked folders, and sets `dot: true`
 so dot-directories are included. A file counts as a
 skill only when it starts with a `---` front-matter block that
 `Bun.YAML.parse` accepts and that has non-empty string `name` and `description`
@@ -141,7 +140,7 @@ telling the model to call the `Skill` tool with a matching skill's name and
 follow the returned instructions, and returns `null` when there is nothing to
 add. Paths are omitted from the catalog bullets so the model invokes `Skill`
 rather than reading `SKILL.md` directly; `readSkillBody` supplies the skill's
-folder path when loaded. `app/main.ts` loads the catalog once with `loadSkills()`
+folder path when loaded. `app/main.ts` loads the catalog once with `loadSkills(workspaceRoot)`
 and passes it to `app/build_messages.ts`, which adds that text as one `system`
 message before the user prompt. When no skill loads, no system message is added.
 

@@ -3,7 +3,7 @@ export type ToolSpec = {
   name: string;
   description: string;
   parameters: Record<string, unknown>;
-  strict?: boolean;
+  strict: boolean;
 };
 
 /** Tool call returned by the model; non-function calls map to `type: "unsupported"`. */

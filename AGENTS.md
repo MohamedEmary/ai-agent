@@ -53,6 +53,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 ## Docs and dependencies
 
 - Update `ARCHITECTURE.md` when modules, behavior, flows, or conventions change.
+- Keep the local `act` commands at the top of `.github/workflows/ci.yml` in sync when CI config changes.
 - Do not add dependencies. Use Bun and Node built-ins (`Bun.Glob`, `Bun.YAML`, `node:fs`, `node:path`, `node:child_process`); the only runtime dependency is `openai`.
 - Local env values live in `.env` (gitignored); `.env.example` lists the keys.
 

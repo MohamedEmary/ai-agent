@@ -1,7 +1,6 @@
+import { DEFAULT_MAX_TURNS } from "@/config";
 import type { LlmClient, Message, ToolMessage } from "@/llm/types";
 import type { ToolRegistry } from "@/tools/types";
-
-const DEFAULT_MAX_TURNS = 50;
 
 export async function runAgentLoop(
   llmClient: LlmClient,

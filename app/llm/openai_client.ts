@@ -1,6 +1,5 @@
 import OpenAI from "openai";
 
-import type { Config } from "@/config";
 import type {
   AssistantMessage,
   LlmClient,
@@ -10,7 +9,7 @@ import type {
 } from "@/llm/types";
 
 /** Creates an OpenAI-backed `LlmClient` adapter from runtime config. */
-export function createOpenAIClient(config: Config): LlmClient {
+export function createOpenAIClient(config: OpenAIClientConfig): LlmClient {
   const client = new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseURL
@@ -105,3 +104,9 @@ function toOpenAITool(tool: ToolSpec): OpenAI.ChatCompletionFunctionTool {
     }
   };
 }
+
+type OpenAIClientConfig = {
+  readonly apiKey: string;
+  readonly baseURL: string;
+  readonly model: string;
+};

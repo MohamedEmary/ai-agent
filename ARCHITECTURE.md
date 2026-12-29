@@ -14,15 +14,15 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | File                                        | Role                                                                                                                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/main.ts`                               | Entry point. Wires config, skills, messages, `connectLsp`, `loopOptions`, tool factories, subagent runner, and LLM client, then prints the answer. |
-| `app/config.ts`                             | Reads the three env values.                                                                                                                        |
+| `app/config.ts`                             | Reads env values and exports shared defaults and `LSP_REQUEST_TIMEOUT_MS`.                                                                         |
 | `app/read_prompt.ts`                        | Reads the `-p` flag and the prompt from the command line.                                                                                          |
 | `app/build_messages.ts`                     | Turns a prompt and a skill catalog into the starting `Message[]`.                                                                                  |
 | `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, appends optional `collectFeedback` output to the last tool result, returns the answer.          |
 | `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                                  |
 | `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                                     |
 | `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                            |
-| `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSP_URL`.                                                                                      |
-| `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.fromEnvironment()`, logs startup, and returns `createLspService` or `undefined`.                                 |
+| `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSPClient.connect(url)`.                                                                       |
+| `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.connect(lspUrl)` when set, logs startup, and returns `createLspService` or `undefined`.                          |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LSPClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
@@ -66,9 +66,10 @@ sequenceDiagram
   Main->>Main: readConfig(), readPrompt(), loadSkills(), createCommandResolver(skills)
   Main->>Msgs: buildMessages(prompt, skills, resolveCommand)
   Msgs-->>Main: messages
-  Main->>Main: lsp = await connectLsp(workspaceRoot)
+  Main->>Main: lsp = await connectLsp(workspaceRoot, config.lspUrl)
+  Main->>Main: loopOptions = { maxTurns: config.maxTurns }
   opt lsp is defined
-    Main->>Main: loopOptions = { collectFeedback: () => lsp.collectDiagnostics() }
+    Main->>Main: loopOptions = { maxTurns: config.maxTurns, collectFeedback: () => lsp.collectDiagnostics() }
   end
   Main->>Main: createOpenAIClient(config), createSharedTools({ workspaceRoot, lsp }), subagentRegistry, runSubagent
   Main->>Main: toolRegistry = createToolRegistry([...sharedTools, createSkillTool(skills, runSubagent)])
@@ -96,14 +97,14 @@ sequenceDiagram
 
 ## Configuration
 
-`app/config.ts` reads three env variables:
+`app/config.ts` exports shared defaults and timeout constants
+(`DEFAULT_BASE_URL`, `DEFAULT_MODEL`, `DEFAULT_MAX_TURNS`,
+`LSP_REQUEST_TIMEOUT_MS`) and is the only file that reads `process.env`:
 
 - `OPENROUTER_API_KEY`: required.
-- `OPENROUTER_BASE_URL`: optional. Defaults to `https://openrouter.ai/api/v1`.
-- `OPENROUTER_MODEL`: optional. Defaults to `anthropic/claude-haiku-4.5`.
-
-`app/lsp/lsp_client.ts` reads one optional env variable:
-
+- `OPENROUTER_BASE_URL`: optional. Defaults to `DEFAULT_BASE_URL` (`https://openrouter.ai/api/v1`).
+- `OPENROUTER_MODEL`: optional. Defaults to `DEFAULT_MODEL` (`anthropic/claude-haiku-4.5`).
+- `MAX_TURNS`: optional. Defaults to `DEFAULT_MAX_TURNS` (`50`). Non-positive or non-integer values throw a startup error.
 - `LSP_URL`: optional. Base URL for an external LSP HTTP transport server.
 
 `app/read_prompt.ts` reads the `-p` flag and the prompt from the command line,
@@ -112,8 +113,8 @@ empty.
 
 Local values live in `.env`. Bun loads it from the current folder.
 `.env` is gitignored. `.env.example` lists the keys. Empty values for
-`OPENROUTER_BASE_URL` and `OPENROUTER_MODEL` fall back to the defaults in
-`app/config.ts`.
+`OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`, `MAX_TURNS`, and `LSP_URL` fall back
+to their defaults (or `undefined` for `LSP_URL`).
 
 ## Skills
 
@@ -288,16 +289,17 @@ in `createSharedTools`.
 
 ## LSP
 
-`app/lsp/lsp_client.ts` holds the `LSPClient` HTTP transport. At
-startup, `app/main.ts` calls `await connectLsp(workspaceRoot)`
-(`app/lsp/connect_lsp.ts`), which calls `LSPClient.fromEnvironment()`. When
-`LSP_URL` is unset, it returns `undefined`, no LSP message is logged,
-and `createSharedTools` omits `LSP` from both `toolRegistry` and
-`subagentRegistry`. When configured, `connectLsp` logs `LSP client connected`
-to stderr and returns `createLspService(lspClient, workspaceRoot)`
-(`app/lsp/create_lsp_service.ts`). `app/main.ts` then passes
-`loopOptions = { collectFeedback: () => lsp.collectDiagnostics() }` to both
-`runSubagent` and `runAgentLoop`.
+`app/lsp/lsp_client.ts` holds the `LSPClient` HTTP transport (using
+`LSP_REQUEST_TIMEOUT_MS` from `app/config.ts`). At startup, `app/main.ts` calls
+`await connectLsp(workspaceRoot, config.lspUrl)` (`app/lsp/connect_lsp.ts`).
+When `config.lspUrl` is unset (or blank in `.env`), `connectLsp` returns
+`undefined`, no LSP message is logged, and `createSharedTools` omits `LSP` from
+both `toolRegistry` and `subagentRegistry`. When configured, `connectLsp` calls
+`LSPClient.connect(lspUrl)`, logs `LSP client connected` to stderr, and returns
+`createLspService(lspClient, workspaceRoot)` (`app/lsp/create_lsp_service.ts`).
+`app/main.ts` then passes `loopOptions` (containing `maxTurns: config.maxTurns`,
+plus `collectFeedback: () => lsp.collectDiagnostics()` when `lsp` is defined) to
+both `runSubagent` and `runAgentLoop`.
 
 `app/tools/builtin/lsp.ts` advertises the `LSP` tool with `operation`
 (`"goToDefinition"` or `"findReferences"`), `filePath`, and 1-based `line` and
@@ -348,7 +350,8 @@ and return `null`.
 message/tool types (`Message`, `SystemMessage`, `UserMessage`, `AssistantMessage`,
 `ToolMessage`, `ToolSpec`, `ToolCall`).
 
-`app/llm/openai_client.ts` exports `createOpenAIClient(config)` returning an
+`app/llm/openai_client.ts` exports `createOpenAIClient(config)` (accepting
+`readonly` `{ apiKey, baseURL, model }`) returning an
 `LlmClient` backed by the `openai` SDK, translating app messages and `ToolSpec`s
 to/from OpenAI chat completion payloads. `app/llm/openai_client.ts` is the only
 file in the repo that imports `"openai"`.
@@ -358,7 +361,8 @@ file in the repo that imports `"openai"`.
 - The agent loop is in place. After each tool call, the result is appended as a
   `tool` message with its `toolCallId`, and the loop repeats until the model
   answers without tool calls and returns the answer to `main.ts`.
-- `runAgentLoop` enforces a default `maxTurns` guard of `50` (`DEFAULT_MAX_TURNS`)
+- `runAgentLoop` enforces a default `maxTurns` guard of `50`
+  (`DEFAULT_MAX_TURNS` in `app/config.ts`, overridable via `MAX_TURNS`)
   and throws `agent: reached max turns (<maxTurns>)` if exceeded.
 - Every tool call is answered, including unknown names, unsupported types, and
   handler failures, so the loop always continues. Failures come back as error

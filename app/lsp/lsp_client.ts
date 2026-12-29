@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { LSP_REQUEST_TIMEOUT_MS } from "@/config";
-import { formatZodError } from "@/helpers/format_zod_error";
+import { parseLspResponse } from "@/lsp/parse_lsp_response";
 
 const CONFIGURATION_SCHEMA = z.object({
   extensionToLanguage: z.record(z.string(), z.string())
@@ -16,13 +16,12 @@ export class LSPClient {
   static async connect(url: string): Promise<LSPClient> {
     const client = new LSPClient(url);
     const rawConfig = await client.call("configuration", {});
-    const parsed = CONFIGURATION_SCHEMA.safeParse(rawConfig);
-    if (!parsed.success) {
-      throw new Error(
-        `unexpected LSP configuration response: ${formatZodError(parsed.error)}`
-      );
-    }
-    client.extensionToLanguage = parsed.data.extensionToLanguage;
+    const configuration = parseLspResponse(
+      rawConfig,
+      CONFIGURATION_SCHEMA,
+      "configuration"
+    );
+    client.extensionToLanguage = configuration.extensionToLanguage;
     return client;
   }
 

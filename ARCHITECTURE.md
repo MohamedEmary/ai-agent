@@ -24,6 +24,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSPClient.connect(url)`.                                                                       |
 | `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.connect(lspUrl)` when set and returns `createLspService` or `undefined`.                                         |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LSPClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
+| `app/lsp/parse_lsp_response.ts`             | `parseLspResponse`: validates an LSP payload with a Zod schema and throws a labeled error on mismatch.                                             |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
 | `app/helpers/format_zod_error.ts`           | Formats Zod validation issues as a single-line `path: message` string joined with `; `.                                                            |

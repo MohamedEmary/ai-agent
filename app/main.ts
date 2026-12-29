@@ -21,10 +21,13 @@ async function main() {
   const messages = buildMessages(prompt, skills, resolveCommand);
 
   const workspaceRoot = process.cwd();
-  const lsp = await connectLsp(workspaceRoot);
-  let loopOptions: AgentLoopOptions | undefined;
+  const lsp = await connectLsp(workspaceRoot, config.lspUrl);
+  let loopOptions: AgentLoopOptions = { maxTurns: config.maxTurns };
   if (lsp) {
-    loopOptions = { collectFeedback: () => lsp.collectDiagnostics() };
+    loopOptions = {
+      maxTurns: config.maxTurns,
+      collectFeedback: () => lsp.collectDiagnostics()
+    };
   }
 
   const llmClient = createOpenAIClient(config);

@@ -29,6 +29,7 @@ bun run dev -- -p "List the files in this directory"
 - `OPENROUTER_API_KEY`: required. API key for the OpenRouter or OpenAI-compatible endpoint.
 - `OPENROUTER_BASE_URL`: optional. Defaults to `https://openrouter.ai/api/v1`.
 - `OPENROUTER_MODEL`: optional. Defaults to `anthropic/claude-haiku-4.5`.
+- `MAX_TURNS`: optional. Defaults to `50`. Must be a positive integer.
 - `LSP_URL`: optional. Base URL for an external LSP HTTP transport server.
 
 ## Documentation

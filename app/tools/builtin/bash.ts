@@ -1,29 +1,21 @@
 import { spawnSync } from "node:child_process";
 
-import { parseArgs } from "@/tools/parse_args";
+import { z } from "zod";
+
+import { defineTool } from "@/tools/define_tool";
 import type { Tool } from "@/tools/types";
 
-const PARAMETERS = {
-  type: "object",
-  properties: {
-    command: {
-      type: "string",
-      description: "The command to execute"
-    }
-  },
-  required: ["command"],
-  additionalProperties: false
-} as const;
+const ARGS_SCHEMA = z.object({
+  command: z.string().describe("The command to execute")
+});
 
 /** Creates the `bash` tool that runs shell commands with `cwd` set to `workspaceRoot`. */
 export function createBashTool(workspaceRoot: string): Tool {
-  return {
+  return defineTool({
     name: "bash",
     description: "Execute a shell command",
-    parameters: PARAMETERS,
-    execute(args) {
-      const { command } = parseArgs(args, PARAMETERS);
-
+    schema: ARGS_SCHEMA,
+    execute({ command }) {
       // Run the command through the shell in the workspace root and capture its output.
       const result = spawnSync(command, {
         // Without it command arguments like `-r` won't work
@@ -33,9 +25,7 @@ export function createBashTool(workspaceRoot: string): Tool {
         encoding: "utf8"
       });
 
-      if (result.error) {
-        throw result.error;
-      }
+      if (result.error) throw result.error;
 
       const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
       if (result.status === 0) return output;
@@ -49,5 +39,5 @@ export function createBashTool(workspaceRoot: string): Tool {
         .filter((part) => part.length > 0)
         .join("\n");
     }
-  };
+  });
 }

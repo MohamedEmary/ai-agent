@@ -1,26 +1,20 @@
+import { z } from "zod";
+
 import { substituteArgs } from "@/helpers/substitute_args";
 import { findSkill } from "@/skills/find_skill";
 import { readSkillBody } from "@/skills/read_skill_body";
 import type { Skill } from "@/skills/types";
-import { parseArgs } from "@/tools/parse_args";
+import { defineTool } from "@/tools/define_tool";
 import type { RunSubagent, Tool } from "@/tools/types";
 
-const PARAMETERS = {
-  type: "object",
-  properties: {
-    name: {
-      type: "string",
-      description: "The name of the skill to use"
-    },
-    // `args` is optional; registry defaults `strict` to true, which rejects optional properties.
-    args: {
-      type: "string",
-      description: "Optional arguments for the skill"
-    }
-  },
-  required: ["name"],
-  additionalProperties: false
-} as const;
+const ARGS_SCHEMA = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "must be non-empty")
+    .describe("The name of the skill to use"),
+  args: z.string().nullish().describe("Optional arguments for the skill")
+});
 
 /** Creates the `Skill` tool that loads a skill body and runs `context: "fork"` skills via `runSubagent`. */
 export function createSkillTool(
@@ -28,17 +22,14 @@ export function createSkillTool(
   runSubagent: RunSubagent
 ): Tool {
   const frozenSkills = Object.freeze([...skills]);
-  return {
+  return defineTool({
     name: "Skill",
     description: "Load a skill's instructions into the conversation",
+    // `args` is optional; registry defaults `strict` to true, which rejects optional properties.
     strict: false,
-    parameters: PARAMETERS,
-    async execute(args) {
-      const { name, args: skillArgs = "" } = parseArgs(args, PARAMETERS);
-      const skillName = name.trim();
-      if (!skillName) {
-        throw new Error("skill name must be non-empty");
-      }
+    schema: ARGS_SCHEMA,
+    async execute({ name: skillName, args }) {
+      const skillArgs = args ?? "";
 
       const skill = findSkill(frozenSkills, skillName);
       if (!skill) {
@@ -61,5 +52,5 @@ export function createSkillTool(
       }
       return `Skill ${skill.name} ran in a separate context and returned: ${answer}`;
     }
-  };
+  });
 }

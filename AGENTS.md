@@ -21,7 +21,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 ## Architecture patterns
 
 - Ports and adapters. App code depends on app-owned types (`LlmClient`, `Tool`, `CommandResolver`); adapters translate at the boundary. Only `app/llm/openai_client.ts` imports `openai`.
-- Tools are plugins built by factory functions. One file per tool in `app/tools/builtin/` holds the schema, validation, and factory together (`createReadFileTool(workspaceRoot)`, `createSkillTool(skills, runSubagent)`, `createLspTool(lsp)`). Register shared tools in `createSharedTools` in `app/tools/tool_sets.ts`. `createToolRegistry` owns lookup, JSON parsing, and error wrapping. A tool does not parse JSON or catch registry errors.
+- Tools are plugins built by factory functions. One file per tool in `app/tools/builtin/` holds the `z.object(...)` schema and `defineTool` factory together (`createReadFileTool(workspaceRoot)`, `createSkillTool(skills, runSubagent)`, `createLspTool(lsp)`). Register shared tools in `createSharedTools` in `app/tools/tool_sets.ts`. `createToolRegistry` owns lookup, JSON parsing, and error wrapping. A tool does not parse JSON or catch registry errors.
 - Slash commands are a pure pipeline. `parseCommandLine` only tokenizes and does no filesystem access. `expandCommandLine` takes an injected `resolveCommand`; `createCommandResolver` is the single seam for new command sources. Add a source there and leave the parser and expander unchanged.
 - Load skills once in `app/main.ts` and pass the catalog as an argument (`buildMessages`, `createCommandResolver`, `createSkillTool`). `readSkillBody` reads the body at call time; do not cache bodies.
 - Do not use module-level mutable state or hidden globals. Pass dependencies as arguments to factories and functions.
@@ -32,7 +32,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 - Strict mode, ESM, `verbatimModuleSyntax`. Use `import type` for type-only imports.
 - Import code under `app/` through `@/...` only. Do not use relative `./` or `../` imports.
 - Use `function` declarations for named functions and `const` for values.
-- Tool arguments arrive as `unknown`. Validate them with `parseArgs(args, PARAMETERS)` where `PARAMETERS` is defined `as const` in the tool file. Do not add validation, fallbacks, or guards beyond what the boundary needs.
+- Tool arguments arrive as `unknown`. Define each tool with `defineTool` and a `z.object(...)` schema so JSON Schema generation and `parseArgs(args, schema)` share one definition. Do not add validation, fallbacks, or guards beyond what the boundary needs.
 - Type caught errors as `unknown` and format them with `errorMessage(err)`. Avoid `as` casts and `?? {}` chains in normal code; keep casts at validated parsing boundaries.
 - Keep the tool schema key `file_path` consistent across tools. Prefer clear names like `filePath`, `skillName`, `promptWords`, `matchGroup1`.
 - Formatting matches `bunfig.toml`: 2-space indent, double quotes, semicolons, no trailing commas.
@@ -54,7 +54,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 
 - Update `ARCHITECTURE.md` when modules, behavior, flows, or conventions change.
 - Keep the local `act` commands at the top of `.github/workflows/ci.yml` in sync when CI config changes.
-- Do not add dependencies. Use Bun and Node built-ins (`Bun.Glob`, `Bun.YAML`, `node:fs`, `node:path`, `node:child_process`); the only runtime dependency is `openai`.
+- Do not add dependencies without asking. Use Bun and Node built-ins (`Bun.Glob`, `Bun.YAML`, `node:fs`, `node:path`, `node:child_process`); the runtime dependencies are `openai` (isolated to `app/llm/openai_client.ts`) and `zod` (imported directly at runtime validation boundaries).
 - Local env values live in `.env` (gitignored); `.env.example` lists the keys.
 
 ## Git workflow

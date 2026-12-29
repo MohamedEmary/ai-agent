@@ -65,5 +65,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 - Keep shared gitignored files and directories at the hub root and symlink them into each worktree: `ln -s ../.env .env && ln -s ../.claude .claude && ln -s ../draft draft`, then run `bun install`. List symlinked directories in `.bare/info/exclude` so git ignores them.
 - Link every branch to its GitHub issue with `gh issue develop <number> --name <number>-<slug>`.
 - After finishing an item in a GitHub issue, check off its checkbox on the issue once the code is pushed.
+- When creating or updating an issue, set `--assignee @me`, appropriate `--label` values, and `--project "ai-agent"` (plus `--milestone` when one exists). Set issue `Type` (`Task`, `Bug`, `Feature`) via GitHub UI or GraphQL (`gh` has no `--type` flag), and link sub-issues or relationships when applicable.
+- When creating or updating a pull request, set `--assignee @me` and copy matching `--label` values from the linked issue (plus `--milestone` when one exists). Do not add PRs to `--project "ai-agent"` (linked issues already show the PR badge on the board). Leave `Reviewers` blank unless asked.
 - Format every pull request description with [.github/pull_request_template.md](.github/pull_request_template.md). Include `Closes #<number>` so merging closes the linked issue.
 - After a pull request merges (GitHub auto-deletes the remote head branch), remove the local worktree with `git worktree remove <path>`, run `git worktree prune`, and run `git fetch --prune`.

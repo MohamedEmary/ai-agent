@@ -14,7 +14,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | File                                        | Role                                                                                                                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/main.ts`                               | Entry point. Wires config, skills, messages, `connectLsp`, `loopOptions`, tool factories, subagent runner, and LLM client, then prints the answer. |
-| `app/config.ts`                             | Reads env values and exports shared defaults and `LSP_REQUEST_TIMEOUT_MS`.                                                                         |
+| `app/config.ts`                             | Validates env values with Zod and exports shared defaults and `LSP_REQUEST_TIMEOUT_MS`.                                                            |
 | `app/read_prompt.ts`                        | Reads the `-p` flag and the prompt from the command line.                                                                                          |
 | `app/build_messages.ts`                     | Turns a prompt and a skill catalog into the starting `Message[]`.                                                                                  |
 | `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, appends optional `collectFeedback` output to the last tool result, returns the answer.          |
@@ -103,19 +103,20 @@ sequenceDiagram
 `LSP_REQUEST_TIMEOUT_MS`) and is the only file that reads `process.env`:
 
 - `OPENROUTER_API_KEY`: required.
-- `OPENROUTER_BASE_URL`: optional. Defaults to `DEFAULT_BASE_URL` (`https://openrouter.ai/api/v1`).
+- `OPENROUTER_BASE_URL`: optional. Must be a valid HTTP(S) URL when set. Defaults to `DEFAULT_BASE_URL` (`https://openrouter.ai/api/v1`).
 - `OPENROUTER_MODEL`: optional. Defaults to `DEFAULT_MODEL` (`anthropic/claude-haiku-4.5`).
 - `MAX_TURNS`: optional. Defaults to `DEFAULT_MAX_TURNS` (`50`). Non-positive or non-integer values throw a startup error.
-- `LSP_URL`: optional. Base URL for an external LSP HTTP transport server.
+- `LSP_URL`: optional. Base URL for an external LSP HTTP transport server. Must be a valid HTTP(S) URL when set.
 
 `app/read_prompt.ts` reads the `-p` flag and the prompt from the command line,
 trims surrounding whitespace, and throws when either is missing or the prompt is
 empty.
 
 Local values live in `.env`. Bun loads it from the current folder.
-`.env` is gitignored. `.env.example` lists the keys. Empty values for
-`OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`, `MAX_TURNS`, and `LSP_URL` fall back
-to their defaults (or `undefined` for `LSP_URL`).
+`.env` is gitignored. `.env.example` lists the keys. Empty or whitespace-only
+values for `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`, `MAX_TURNS`, and `LSP_URL`
+fall back to their defaults (or `undefined` for `LSP_URL`). Invalid values for
+`OPENROUTER_BASE_URL`, `MAX_TURNS`, or `LSP_URL` throw a startup error.
 
 ## Skills
 

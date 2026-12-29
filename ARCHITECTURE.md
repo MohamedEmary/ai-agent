@@ -26,6 +26,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LSPClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
+| `app/helpers/format_zod_error.ts`           | Formats Zod validation issues as a single-line `path: message` string joined with `; `.                                                            |
 | `app/helpers/is_record.ts`                  | Returns true when a value is a non-null, non-array object.                                                                                         |
 | `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                                 |
 | `app/helpers/log_with_prefix.ts`            | Prints a message with a `<name>: <message>` prefix to stderr.                                                                                      |

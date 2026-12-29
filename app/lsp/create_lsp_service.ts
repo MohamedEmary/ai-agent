@@ -4,9 +4,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { z } from "zod";
 
-import { formatZodError } from "@/helpers/format_zod_error";
 import { logWithPrefix } from "@/helpers/log_with_prefix";
 import type { LSPClient } from "@/lsp/lsp_client";
+import { parseLspResponse } from "@/lsp/parse_lsp_response";
 import type { LspPositionParams, LspService } from "@/lsp/types";
 
 const NON_NEGATIVE_INT = z.int().nonnegative();
@@ -128,7 +128,11 @@ export function createLspService(
       "textDocument/definition",
       requestParams
     );
-    const location = parseLspLocation(response);
+    const location = parseLspResponse(
+      response,
+      LSP_LOCATION_SCHEMA,
+      "location"
+    );
     const { relativePath, line, character } = toDisplayLocation(
       absoluteWorkspaceRoot,
       location
@@ -142,7 +146,8 @@ export function createLspService(
       ...requestParams,
       context: { includeDeclaration: true }
     });
-    const locations = parseLspLocations(response);
+    const locations =
+      parseLspResponse(response, LSP_LOCATIONS_SCHEMA, "locations") ?? [];
     if (locations.length === 0) return "No references found.";
     const displayLocations = locations.map((location) =>
       toDisplayLocation(absoluteWorkspaceRoot, location)
@@ -154,7 +159,11 @@ export function createLspService(
     let parsed: NotificationsResponse;
     try {
       const response = await client.notifications(notificationsCursor, 0);
-      parsed = parseNotificationsResponse(response);
+      parsed = parseLspResponse(
+        response,
+        NOTIFICATIONS_RESPONSE_SCHEMA,
+        "notifications"
+      );
     } catch (err: unknown) {
       logWithPrefix("lsp", err);
       return null;
@@ -180,26 +189,6 @@ export function createLspService(
     syncDocument,
     collectDiagnostics
   };
-}
-
-function parseLspLocation(result: unknown): LspLocation {
-  const parsed = LSP_LOCATION_SCHEMA.safeParse(result);
-  if (!parsed.success) {
-    throw new Error(
-      `unexpected LSP location response: ${formatZodError(parsed.error)}`
-    );
-  }
-  return parsed.data;
-}
-
-function parseLspLocations(result: unknown): readonly LspLocation[] {
-  const parsed = LSP_LOCATIONS_SCHEMA.safeParse(result);
-  if (!parsed.success) {
-    throw new Error(
-      `unexpected LSP locations response: ${formatZodError(parsed.error)}`
-    );
-  }
-  return parsed.data ?? [];
 }
 
 function toDisplayLocation(
@@ -234,16 +223,6 @@ function formatReferences(locations: readonly DisplayLocation[]): string {
     sections.push(`${relativePath}:\n${lines.join("\n")}`);
   }
   return sections.join("\n\n");
-}
-
-function parseNotificationsResponse(result: unknown): NotificationsResponse {
-  const parsed = NOTIFICATIONS_RESPONSE_SCHEMA.safeParse(result);
-  if (!parsed.success) {
-    throw new Error(
-      `unexpected LSP notifications response: ${formatZodError(parsed.error)}`
-    );
-  }
-  return parsed.data;
 }
 
 function parsePublishDiagnostics(

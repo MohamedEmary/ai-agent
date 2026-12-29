@@ -14,13 +14,13 @@ import { createSharedTools } from "@/tools/tool_sets";
 async function main() {
   const config = readConfig();
   const prompt = readPrompt();
-  const skills = loadSkills();
+  const workspaceRoot = process.cwd();
+  const skills = loadSkills(workspaceRoot);
   // Create the resolver once. Future command sources change only this factory,
   // not buildMessages.
   const resolveCommand = createCommandResolver(skills);
   const messages = buildMessages(prompt, skills, resolveCommand);
 
-  const workspaceRoot = process.cwd();
   const lsp = await connectLsp(workspaceRoot, config.lspUrl);
   let loopOptions: AgentLoopOptions = { maxTurns: config.maxTurns };
   if (lsp) {

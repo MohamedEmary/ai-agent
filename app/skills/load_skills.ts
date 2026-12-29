@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { basename, dirname } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 
 import { z } from "zod";
 
@@ -23,16 +23,18 @@ const SKILL_FRONT_MATTER_SCHEMA = z.object(
   { error: "front-matter must be a YAML object" }
 );
 
-/** Scans `.claude/skills` for `SKILL.md` files and returns valid skills, logging and skipping broken entries. */
-export function loadSkills(): readonly Skill[] {
+/** Scans `.claude/skills` under `workspaceRoot` for `SKILL.md` files and returns valid skills, logging and skipping broken entries. */
+export function loadSkills(workspaceRoot: string): readonly Skill[] {
   const pattern = new Bun.Glob(".claude/skills/*/SKILL.md");
   const skills: Skill[] = [];
   try {
     // iterable of paths to SKILL.md files
-    for (const skillFilePath of pattern.scanSync({
+    for (const relativeSkillPath of pattern.scanSync({
+      cwd: workspaceRoot,
       dot: true,
       followSymlinks: true
     })) {
+      const skillFilePath = resolve(workspaceRoot, relativeSkillPath);
       try {
         skills.push(loadSkill(skillFilePath));
       } catch (err) {

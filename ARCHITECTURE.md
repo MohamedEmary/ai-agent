@@ -43,7 +43,8 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/slash_commands/resolve_command.ts`     | `createCommandResolver`: builds a `CommandResolver` returning `string` or `null` over non-forked skills.                                           |
 | `app/tools/types.ts`                        | Tool plugin contract: `RunSubagent`, `Tool` (`execute(args)`), and async `ToolRegistry`.                                                           |
 | `app/tools/registry.ts`                     | `createToolRegistry`: validates unique names, builds `ToolSpec` definitions, and awaits `ToolCall` execution safely.                               |
-| `app/tools/parse_args.ts`                   | Shared schema-driven argument validator and type inferencer for tool plugins.                                                                      |
+| `app/tools/define_tool.ts`                  | `defineTool`: converts a Zod schema to draft-7 JSON Schema (without `$schema`) and wraps typed execution with `parseArgs`.                         |
+| `app/tools/parse_args.ts`                   | Shared Zod argument validator that throws single-line `path: message` errors on mismatch.                                                          |
 | `app/tools/tool_sets.ts`                    | Exports `createSharedTools` (`read_file`, `write_file`, `bash`, and optional `LSP`) used by both main and subagent registries.                     |
 | `app/tools/builtin/read_file.ts`            | `createReadFileTool`: schema + workspace-scoped UTF-8 reader.                                                                                      |
 | `app/tools/builtin/write_file.ts`           | `createWriteFileTool`: schema + workspace-scoped UTF-8 writer, with optional `LspService` sync after saving.                                       |
@@ -242,7 +243,7 @@ Meanwhile, `app/tools/registry.ts` formats runtime tool call failures (`tools` /
 `tools.<tool name>`) as return strings at the tool-execution boundary. The
 shape is `<context>: <message>`. Registry-level errors use `tools`, tool
 execution failures use `tools.<tool name>` (for example
-`tools.read_file: expected { file_path: string }`), and skills use
+`tools.read_file: file_path: Invalid input: expected string, received undefined`), and skills use
 `skills.<skill folder>` (for example `skills.bad: no front-matter`). A failure
 outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | SkillPrefix`),
 and `LogPrefix` (`ThrowPrefix | "skills" | "lsp"`), so a typo in any prefix fails the
@@ -263,14 +264,14 @@ returning `string | Promise<string>`), and `ToolRegistry` (whose `execute`
 returns `Promise<string>`).
 
 Each tool lives in one self-contained module under `app/tools/builtin/` with its
-JSON schema (`PARAMETERS`), argument validation (`parseArgs`), and factory
-function co-located (`createReadFileTool`, `createWriteFileTool`,
-`createBashTool`, `createSkillTool`, and `createLspTool`). Each factory receives
-only the dependencies it needs and normalizes or freezes them once at creation.
-`parseArgs(args, schema)` validates object properties against the schema
-(`string` with optional `enum`, `integer` with optional `minimum`), omits
-`undefined`/`null` optional properties, and formats `expected { ... }` on
-mismatch.
+Zod schema (`z.object(...)`) and `defineTool` factory co-located
+(`createReadFileTool`, `createWriteFileTool`, `createBashTool`,
+`createSkillTool`, and `createLspTool`). Each factory receives only the
+dependencies it needs and normalizes or freezes them once at creation.
+`defineTool` converts the schema with `z.toJSONSchema(schema, { target: "draft-7" })`
+(stripping `$schema`) and validates incoming arguments with `parseArgs(args, schema)`
+before calling `execute`. On mismatch, `parseArgs` joins Zod issue messages with
+`"; "` as `<path>: <message>` (or `<message>` when the path is empty).
 
 `app/tools/tool_sets.ts` exports `createSharedTools({ workspaceRoot, lsp })`,
 which returns `read_file`, `write_file`, `bash`, and (when `lsp` is defined)

@@ -49,16 +49,15 @@ export function createLspService(
   client: LSPClient,
   workspaceRoot: string
 ): LspService {
-  const absoluteWorkspaceRoot = resolve(workspaceRoot);
   const openVersions = new Map<string, number>();
   const currentFileDiagnostics = new Map<string, Set<string>>();
   let notificationsCursor = 0;
 
   function resolveDocument(filePath: string): DocumentPaths {
-    const absolutePath = resolve(absoluteWorkspaceRoot, filePath);
+    const absolutePath = resolve(workspaceRoot, filePath);
     return {
       absolutePath,
-      relativePath: toRelativePath(absoluteWorkspaceRoot, absolutePath),
+      relativePath: toRelativePath(workspaceRoot, absolutePath),
       uri: pathToFileURL(absolutePath).href
     };
   }
@@ -134,7 +133,7 @@ export function createLspService(
       "location"
     );
     const { relativePath, line, character } = toDisplayLocation(
-      absoluteWorkspaceRoot,
+      workspaceRoot,
       location
     );
     return `Defined in ${relativePath}:${line}:${character}`;
@@ -150,7 +149,7 @@ export function createLspService(
       parseLspResponse(response, LSP_LOCATIONS_SCHEMA, "locations") ?? [];
     if (locations.length === 0) return "No references found.";
     const displayLocations = locations.map((location) =>
-      toDisplayLocation(absoluteWorkspaceRoot, location)
+      toDisplayLocation(workspaceRoot, location)
     );
     return formatReferences(displayLocations);
   }
@@ -172,7 +171,7 @@ export function createLspService(
 
     const latestFileDiagnostics = collectLatestDiagnostics(
       parsed.notifications,
-      absoluteWorkspaceRoot,
+      workspaceRoot,
       openVersions
     );
     const newFileDiagnostics = diffDiagnostics(

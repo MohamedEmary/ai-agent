@@ -1,40 +1,54 @@
+import { z } from "zod";
+
+import { formatZodError } from "@/helpers/format_zod_error";
+
 export const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 export const DEFAULT_MODEL = "anthropic/claude-haiku-4.5";
 export const DEFAULT_MAX_TURNS = 50;
 export const LSP_REQUEST_TIMEOUT_MS = 10_000;
 
-// Matches one or more ASCII digits only.
-const DIGITS_ONLY = /^\d+$/;
+// Matches http or https URL protocols.
+const HTTP_PROTOCOL = /^https?$/;
+const HTTP_URL = z.url({
+  protocol: HTTP_PROTOCOL,
+  error: "must be a valid HTTP(S) URL"
+});
+
+const ENV_SCHEMA = z.object({
+  OPENROUTER_API_KEY: z.string({ error: "not set in .env or environment" }),
+  OPENROUTER_BASE_URL: HTTP_URL.default(DEFAULT_BASE_URL),
+  OPENROUTER_MODEL: z.string().default(DEFAULT_MODEL),
+  MAX_TURNS: z.coerce.number().int().min(1).default(DEFAULT_MAX_TURNS),
+  LSP_URL: HTTP_URL.optional()
+});
 
 /** Reads and validates runtime configuration from `process.env`, throwing on missing or invalid values. */
 export function readConfig(): Config {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error(
-      "OPENROUTER_API_KEY is not set. Set it in .env or your environment."
-    );
-  }
+  const parsed = ENV_SCHEMA.safeParse({
+    OPENROUTER_API_KEY: readEnv("OPENROUTER_API_KEY"),
+    OPENROUTER_BASE_URL: readEnv("OPENROUTER_BASE_URL"),
+    OPENROUTER_MODEL: readEnv("OPENROUTER_MODEL"),
+    MAX_TURNS: readEnv("MAX_TURNS"),
+    LSP_URL: readEnv("LSP_URL")
+  });
+  if (!parsed.success) throw new Error(formatZodError(parsed.error));
 
-  const baseURL = process.env.OPENROUTER_BASE_URL?.trim() || DEFAULT_BASE_URL;
-  const model = process.env.OPENROUTER_MODEL?.trim() || DEFAULT_MODEL;
-  const maxTurns = parseMaxTurns(process.env.MAX_TURNS);
-  const lspUrl = process.env.LSP_URL?.trim();
+  const {
+    OPENROUTER_API_KEY: apiKey,
+    OPENROUTER_BASE_URL: baseURL,
+    OPENROUTER_MODEL: model,
+    MAX_TURNS: maxTurns,
+    LSP_URL: lspUrl
+  } = parsed.data;
 
-  if (lspUrl) {
-    return { apiKey, baseURL, model, maxTurns, lspUrl };
-  }
+  if (lspUrl) return { apiKey, baseURL, model, maxTurns, lspUrl };
+
   return { apiKey, baseURL, model, maxTurns };
 }
 
-function parseMaxTurns(raw: string | undefined): number {
-  const trimmed = raw?.trim();
-  if (!trimmed) return DEFAULT_MAX_TURNS;
-
-  const value = Number(trimmed);
-  if (!DIGITS_ONLY.test(trimmed) || !Number.isSafeInteger(value) || value < 1) {
-    throw new Error(`MAX_TURNS must be a positive integer, got "${trimmed}".`);
-  }
-  return value;
+function readEnv(key: string): string | undefined {
+  const value = process.env[key]?.trim();
+  return value || undefined;
 }
 
 /** Runtime configuration loaded from environment variables at startup. */

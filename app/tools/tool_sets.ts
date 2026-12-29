@@ -1,5 +1,3 @@
-import { resolve } from "node:path";
-
 import type { LspService } from "@/lsp/types";
 import { createBashTool } from "@/tools/builtin/bash";
 import { createLspTool } from "@/tools/builtin/lsp";
@@ -12,11 +10,10 @@ export function createSharedTools({
   workspaceRoot,
   lsp
 }: SharedToolDeps): readonly Tool[] {
-  const absoluteWorkspaceRoot = resolve(workspaceRoot);
   const tools: Tool[] = [
-    createReadFileTool(absoluteWorkspaceRoot),
-    createWriteFileTool(absoluteWorkspaceRoot, lsp),
-    createBashTool(absoluteWorkspaceRoot)
+    createReadFileTool(workspaceRoot),
+    createWriteFileTool(workspaceRoot, lsp),
+    createBashTool(workspaceRoot)
   ];
   if (lsp) {
     tools.push(createLspTool(lsp));

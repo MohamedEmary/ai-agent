@@ -21,6 +21,7 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
+/** Creates the `write_file` tool scoped to `workspaceRoot`, syncing saved files to `lsp` when provided. */
 export function createWriteFileTool(
   workspaceRoot: string,
   lsp?: LspService

@@ -2,6 +2,10 @@ import { substituteArgs } from "@/helpers/substitute_args";
 import { parseCommandLine } from "@/slash_commands/parse_command_line";
 import type { CommandResolver } from "@/slash_commands/types";
 
+/**
+ * Expands leading slash commands resolved by `resolveCommand` and substitutes trailing args into each body.
+ * Returns `null` when `prompt` has no resolvable leading slash command.
+ */
 export function expandCommandLine(
   prompt: string,
   resolveCommand: CommandResolver

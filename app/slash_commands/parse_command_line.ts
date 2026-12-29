@@ -3,6 +3,7 @@
 // across newlines so the loop can inspect the next leading `/command`.
 const LEADING_COMMAND = /^\/(\S+)\s*([\s\S]*)$/;
 
+/** Tokenizes consecutive leading `/command` prefixes from `prompt`, stopping at the first non-command text. */
 export function parseCommandLine(prompt: string): CommandToken[] {
   const tokens: CommandToken[] = [];
   let rest = prompt;

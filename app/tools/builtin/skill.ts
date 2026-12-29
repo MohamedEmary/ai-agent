@@ -22,6 +22,7 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
+/** Creates the `Skill` tool that loads a skill body and runs `context: "fork"` skills via `runSubagent`. */
 export function createSkillTool(
   skills: readonly Skill[],
   runSubagent: RunSubagent

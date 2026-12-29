@@ -6,6 +6,7 @@ export const LSP_REQUEST_TIMEOUT_MS = 10_000;
 // Matches one or more ASCII digits only.
 const DIGITS_ONLY = /^\d+$/;
 
+/** Reads and validates runtime configuration from `process.env`, throwing on missing or invalid values. */
 export function readConfig(): Config {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
@@ -36,6 +37,7 @@ function parseMaxTurns(raw: string | undefined): number {
   return value;
 }
 
+/** Runtime configuration loaded from environment variables at startup. */
 export type Config = {
   readonly apiKey: string;
   readonly baseURL: string;

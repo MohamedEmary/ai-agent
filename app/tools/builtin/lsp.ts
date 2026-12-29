@@ -30,6 +30,7 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
+/** Creates the `LSP` tool exposing `goToDefinition` and `findReferences` via `lsp`. */
 export function createLspTool(lsp: LspService): Tool {
   return {
     name: "LSP",

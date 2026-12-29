@@ -7,6 +7,7 @@ import { createReadFileTool } from "@/tools/builtin/read_file";
 import { createWriteFileTool } from "@/tools/builtin/write_file";
 import type { Tool } from "@/tools/types";
 
+/** Builds the built-in tools shared by the main agent and forked subagents, including `LSP` when `lsp` is provided. */
 export function createSharedTools({
   workspaceRoot,
   lsp

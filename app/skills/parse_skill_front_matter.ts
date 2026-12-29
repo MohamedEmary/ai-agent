@@ -2,6 +2,7 @@
 // then an optional newline. `[\s\S]` lets the YAML span newlines.
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
+/** Parses leading YAML front-matter and remaining body from `content`, or returns `null` if absent. */
 export function parseSkillFrontMatter(content: string): SkillFile | null {
   // match[0] is the whole string
   // match[1] is the YAML block

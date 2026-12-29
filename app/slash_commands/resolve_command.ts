@@ -3,6 +3,7 @@ import { readSkillBody } from "@/skills/read_skill_body";
 import type { Skill } from "@/skills/types";
 import type { CommandResolver } from "@/slash_commands/types";
 
+/** Creates a `CommandResolver` backed by non-forked entries in `skills`. */
 export function createCommandResolver(
   skills: readonly Skill[]
 ): CommandResolver {

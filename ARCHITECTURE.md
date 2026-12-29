@@ -22,7 +22,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                                     |
 | `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                            |
 | `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSPClient.connect(url)`.                                                                       |
-| `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.connect(lspUrl)` when set, logs startup, and returns `createLspService` or `undefined`.                          |
+| `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.connect(lspUrl)` when set and returns `createLspService` or `undefined`.                                         |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LSPClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
@@ -293,9 +293,9 @@ in `createSharedTools`.
 `LSP_REQUEST_TIMEOUT_MS` from `app/config.ts`). At startup, `app/main.ts` calls
 `await connectLsp(workspaceRoot, config.lspUrl)` (`app/lsp/connect_lsp.ts`).
 When `config.lspUrl` is unset (or blank in `.env`), `connectLsp` returns
-`undefined`, no LSP message is logged, and `createSharedTools` omits `LSP` from
+`undefined`, and `createSharedTools` omits `LSP` from
 both `toolRegistry` and `subagentRegistry`. When configured, `connectLsp` calls
-`LSPClient.connect(lspUrl)`, logs `LSP client connected` to stderr, and returns
+`LSPClient.connect(lspUrl)` and returns
 `createLspService(lspClient, workspaceRoot)` (`app/lsp/create_lsp_service.ts`).
 `app/main.ts` then passes `loopOptions` (containing `maxTurns: config.maxTurns`,
 plus `collectFeedback: () => lsp.collectDiagnostics()` when `lsp` is defined) to

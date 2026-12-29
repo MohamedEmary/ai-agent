@@ -8,6 +8,5 @@ export async function connectLsp(
 ): Promise<LspService | undefined> {
   if (!lspUrl) return undefined;
   const lspClient = await LSPClient.connect(lspUrl);
-  console.error("LSP client connected"); // TODO: handle that later
   return createLspService(lspClient, workspaceRoot);
 }

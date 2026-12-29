@@ -1,11 +1,27 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 
-import { isRecord } from "@/helpers/is_record";
+import { z } from "zod";
+
+import { formatZodError } from "@/helpers/format_zod_error";
 import { logWithPrefix } from "@/helpers/log_with_prefix";
 import { parseSkillFrontMatter } from "@/skills/parse_skill_front_matter";
 import type { Skill } from "@/skills/types";
 import type { SkillPrefix } from "@/types";
+
+const NON_EMPTY_STRING = z
+  .string({ error: "must be a non-empty string" })
+  .trim()
+  .min(1, "must be a non-empty string");
+
+const SKILL_FRONT_MATTER_SCHEMA = z.object(
+  {
+    name: NON_EMPTY_STRING,
+    description: NON_EMPTY_STRING,
+    context: z.literal("fork").optional().catch(undefined)
+  },
+  { error: "front-matter must be a YAML object" }
+);
 
 /** Scans `.claude/skills` for `SKILL.md` files and returns valid skills, logging and skipping broken entries. */
 export function loadSkills(): Skill[] {
@@ -39,20 +55,10 @@ function loadSkill(skillFilePath: string): Skill {
     throw new Error("no front-matter");
   }
 
-  if (!isRecord(parsed.frontMatter)) {
-    throw new Error("needs a name and a description");
-  }
+  const result = SKILL_FRONT_MATTER_SCHEMA.safeParse(parsed.frontMatter);
+  if (!result.success) throw new Error(formatZodError(result.error));
 
-  const { name, description, context } = parsed.frontMatter;
-  if (
-    typeof name !== "string" ||
-    !name.trim() ||
-    typeof description !== "string" ||
-    !description.trim()
-  ) {
-    throw new Error("needs a name and a description");
-  }
-
+  const { name, description, context } = result.data;
   const skill: Skill = { name, description, path: skillFilePath };
   if (context === "fork") {
     skill.context = context;

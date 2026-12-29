@@ -24,7 +24,7 @@ const SKILL_FRONT_MATTER_SCHEMA = z.object(
 );
 
 /** Scans `.claude/skills` for `SKILL.md` files and returns valid skills, logging and skipping broken entries. */
-export function loadSkills(): Skill[] {
+export function loadSkills(): readonly Skill[] {
   const pattern = new Bun.Glob(".claude/skills/*/SKILL.md");
   const skills: Skill[] = [];
   try {
@@ -45,7 +45,7 @@ export function loadSkills(): Skill[] {
     // Failing to load skills shouldn't prevent the agent from running
     logWithPrefix("skills", err);
   }
-  return skills;
+  return Object.freeze(skills);
 }
 
 function loadSkill(skillFilePath: string): Skill {

@@ -25,7 +25,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 - Slash commands are a pure pipeline. `parseCommandLine` only tokenizes and does no filesystem access. `expandCommandLine` takes an injected `resolveCommand`; `createCommandResolver` is the single seam for new command sources. Add a source there and leave the parser and expander unchanged.
 - Load skills once in `app/main.ts` and pass the catalog as an argument (`buildMessages`, `createCommandResolver`, `createSkillTool`). `readSkillBody` reads the body at call time; do not cache bodies.
 - Do not use module-level mutable state or hidden globals. Pass dependencies as arguments to factories and functions.
-- Make shared inputs immutable. Mark input arrays and parameter objects `readonly`; freeze copies inside each factory (for example `Object.freeze([...skills])`).
+- Make shared inputs immutable. Mark input arrays and parameter objects `readonly`, and freeze shared arrays once where they are produced (for example `Object.freeze(skills)` in `loadSkills`).
 
 ## TypeScript and code style
 

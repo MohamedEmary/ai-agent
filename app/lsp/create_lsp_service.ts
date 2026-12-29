@@ -2,10 +2,47 @@ import { readFileSync, realpathSync } from "node:fs";
 import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { isRecord } from "@/helpers/is_record";
+import { z } from "zod";
+
+import { formatZodError } from "@/helpers/format_zod_error";
 import { logWithPrefix } from "@/helpers/log_with_prefix";
 import type { LSPClient } from "@/lsp/lsp_client";
 import type { LspPositionParams, LspService } from "@/lsp/types";
+
+const NON_NEGATIVE_INT = z.int().nonnegative();
+
+const LSP_RANGE_SCHEMA = z.object({
+  start: z.object({
+    line: NON_NEGATIVE_INT,
+    character: NON_NEGATIVE_INT
+  })
+});
+
+const LSP_LOCATION_SCHEMA = z.object({
+  uri: z.string(),
+  range: LSP_RANGE_SCHEMA
+});
+
+const LSP_LOCATIONS_SCHEMA = z.array(LSP_LOCATION_SCHEMA).nullable(); // accepts null
+
+const LSP_DIAGNOSTIC_SCHEMA = z.object({
+  range: LSP_RANGE_SCHEMA,
+  message: z.string()
+});
+
+const NOTIFICATIONS_RESPONSE_SCHEMA = z.object({
+  cursor: NON_NEGATIVE_INT,
+  notifications: z.array(z.unknown())
+});
+
+const PUBLISH_DIAGNOSTICS_SCHEMA = z.object({
+  method: z.literal("textDocument/publishDiagnostics"),
+  params: z.object({
+    uri: z.string(),
+    version: NON_NEGATIVE_INT.nullish(), // accepts null or undefined
+    diagnostics: z.array(LSP_DIAGNOSTIC_SCHEMA)
+  })
+});
 
 /** Creates an `LspService` backed by the supplied `LSPClient` transport. */
 export function createLspService(
@@ -145,30 +182,24 @@ export function createLspService(
   };
 }
 
-function isLspRange(value: unknown): value is LspRange {
-  if (!isRecord(value) || !isRecord(value.start)) return false;
-  const start = value.start;
-  return typeof start.line === "number" && typeof start.character === "number";
-}
-
-function isLspLocation(value: unknown): value is LspLocation {
-  if (!isRecord(value) || typeof value.uri !== "string") return false;
-  return isLspRange(value.range);
-}
-
 function parseLspLocation(result: unknown): LspLocation {
-  if (!isLspLocation(result)) {
-    throw new Error("unexpected LSP location response");
+  const parsed = LSP_LOCATION_SCHEMA.safeParse(result);
+  if (!parsed.success) {
+    throw new Error(
+      `unexpected LSP location response: ${formatZodError(parsed.error)}`
+    );
   }
-  return result;
+  return parsed.data;
 }
 
 function parseLspLocations(result: unknown): readonly LspLocation[] {
-  if (result === null) return [];
-  if (!Array.isArray(result) || !result.every(isLspLocation)) {
-    throw new Error("unexpected LSP locations response");
+  const parsed = LSP_LOCATIONS_SCHEMA.safeParse(result);
+  if (!parsed.success) {
+    throw new Error(
+      `unexpected LSP locations response: ${formatZodError(parsed.error)}`
+    );
   }
-  return result;
+  return parsed.data ?? [];
 }
 
 function toDisplayLocation(
@@ -205,43 +236,26 @@ function formatReferences(locations: readonly DisplayLocation[]): string {
   return sections.join("\n\n");
 }
 
-function isLspDiagnostic(value: unknown): value is LspDiagnostic {
-  if (!isRecord(value) || typeof value.message !== "string") return false;
-  return isLspRange(value.range);
-}
-
 function parseNotificationsResponse(result: unknown): NotificationsResponse {
-  if (
-    !isRecord(result) ||
-    typeof result.cursor !== "number" ||
-    !Array.isArray(result.notifications)
-  ) {
-    throw new Error("unexpected LSP notifications response");
+  const parsed = NOTIFICATIONS_RESPONSE_SCHEMA.safeParse(result);
+  if (!parsed.success) {
+    throw new Error(
+      `unexpected LSP notifications response: ${formatZodError(parsed.error)}`
+    );
   }
-  return {
-    cursor: result.cursor,
-    notifications: result.notifications
-  };
+  return parsed.data;
 }
 
 function parsePublishDiagnostics(
   notification: unknown
 ): PublishDiagnosticsReport | null {
-  if (!isRecord(notification)) return null;
-  if (notification.method !== "textDocument/publishDiagnostics") return null;
-  const params = notification.params;
-  if (!isRecord(params)) return null;
-  if (typeof params.uri !== "string") return null;
-  if (!Array.isArray(params.diagnostics)) return null;
-  if (!params.diagnostics.every(isLspDiagnostic)) return null;
-
-  const version = params.version;
-  if (version != null && typeof version !== "number") return null;
-
+  const parsed = PUBLISH_DIAGNOSTICS_SCHEMA.safeParse(notification);
+  if (!parsed.success) return null;
+  const { uri, version, diagnostics } = parsed.data.params;
   return {
-    uri: params.uri,
+    uri,
     version: version ?? undefined,
-    diagnostics: params.diagnostics
+    diagnostics
   };
 }
 
@@ -339,17 +353,7 @@ function toRelativePath(
   return relativePath.split(sep).join("/");
 }
 
-type LspRange = {
-  readonly start: {
-    readonly line: number;
-    readonly character: number;
-  };
-};
-
-type LspLocation = {
-  readonly uri: string;
-  readonly range: LspRange;
-};
+type LspLocation = z.infer<typeof LSP_LOCATION_SCHEMA>;
 
 type DisplayLocation = {
   readonly relativePath: string;
@@ -357,15 +361,9 @@ type DisplayLocation = {
   readonly character: number;
 };
 
-type LspDiagnostic = {
-  readonly range: LspRange;
-  readonly message: string;
-};
+type LspDiagnostic = z.infer<typeof LSP_DIAGNOSTIC_SCHEMA>;
 
-type NotificationsResponse = {
-  readonly cursor: number;
-  readonly notifications: readonly unknown[];
-};
+type NotificationsResponse = z.infer<typeof NOTIFICATIONS_RESPONSE_SCHEMA>;
 
 type PublishDiagnosticsReport = {
   readonly uri: string;

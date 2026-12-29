@@ -34,3 +34,4 @@ bun run dev -- -p "List the files in this directory"
 ## Documentation
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md)
+- [AGENTS.md](./AGENTS.md)

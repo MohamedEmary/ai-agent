@@ -7,6 +7,7 @@ import { parseSkillFrontMatter } from "@/skills/parse_skill_front_matter";
 import type { Skill } from "@/skills/types";
 import type { SkillPrefix } from "@/types";
 
+/** Scans `.claude/skills` for `SKILL.md` files and returns valid skills, logging and skipping broken entries. */
 export function loadSkills(): Skill[] {
   const pattern = new Bun.Glob(".claude/skills/*/SKILL.md");
   const skills: Skill[] = [];

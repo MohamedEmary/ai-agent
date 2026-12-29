@@ -2,6 +2,7 @@ import { DEFAULT_MAX_TURNS } from "@/config";
 import type { LlmClient, Message, ToolMessage } from "@/llm/types";
 import type { ToolRegistry } from "@/tools/types";
 
+/** Runs tool-calling turns until the model answers without tool calls, throwing if `maxTurns` is exceeded. */
 export async function runAgentLoop(
   llmClient: LlmClient,
   messages: readonly Message[],
@@ -47,6 +48,7 @@ export async function runAgentLoop(
   throw new Error(`agent: reached max turns (${maxTurns})`);
 }
 
+/** Optional overrides and hooks for `runAgentLoop`. */
 export type AgentLoopOptions = {
   readonly maxTurns?: number;
   readonly collectFeedback?: () => Promise<string | null>;

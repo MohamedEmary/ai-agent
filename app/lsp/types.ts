@@ -1,9 +1,11 @@
+/** One-based UTF-16 symbol position within a source file. */
 export type LspPositionParams = {
   readonly filePath: string;
   readonly line: number;
   readonly character: number;
 };
 
+/** App-owned LSP port for symbol navigation, file syncing, and diagnostics. */
 export type LspService = {
   goToDefinition(params: LspPositionParams): Promise<string>;
   findReferences(params: LspPositionParams): Promise<string>;

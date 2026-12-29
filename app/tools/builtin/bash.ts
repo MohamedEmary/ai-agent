@@ -15,6 +15,7 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
+/** Creates the `bash` tool that runs shell commands with `cwd` set to `workspaceRoot`. */
 export function createBashTool(workspaceRoot: string): Tool {
   return {
     name: "bash",

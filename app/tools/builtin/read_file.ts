@@ -16,6 +16,7 @@ const PARAMETERS = {
   additionalProperties: false
 } as const;
 
+/** Creates the `read_file` tool scoped to paths inside `workspaceRoot`. */
 export function createReadFileTool(workspaceRoot: string): Tool {
   return {
     name: "read_file",

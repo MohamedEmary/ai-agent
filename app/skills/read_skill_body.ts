@@ -6,6 +6,7 @@ import { parseSkillFrontMatter } from "@/skills/parse_skill_front_matter";
 import type { Skill } from "@/skills/types";
 import type { SkillPrefix } from "@/types";
 
+/** Reads `skill.path` and returns its formatted body, or logs and returns `null` on read or format errors. */
 export function readSkillBody(skill: Skill): string | null {
   const prefix: SkillPrefix = `skills.${basename(dirname(skill.path))}`;
   try {

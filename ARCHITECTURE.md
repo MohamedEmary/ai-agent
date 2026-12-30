@@ -236,8 +236,9 @@ prompt.
 ## Error messages
 
 `app/helpers/throw_with_prefix.ts` and `app/helpers/log_with_prefix.ts` format
-prefixed errors: `throwWithPrefix` is used for prefixed startup throws (`tools`
-in `app/tools/registry.ts`), while `logWithPrefix` formats skill
+prefixed errors: `throwWithPrefix` is used for prefixed throws (`tools`
+in `app/tools/registry.ts`, `agent` in `app/agent_loop.ts`, and `llm` in
+`app/llm/openai_client.ts`), while `logWithPrefix` formats skill
 warnings/errors (`skills.<skill folder>` and `skills`) at the
 `app/skills/load_skills.ts` and `app/skills/read_skill_body.ts` boundaries.
 Meanwhile, `app/tools/registry.ts` formats runtime tool call failures (`tools` /
@@ -246,8 +247,8 @@ shape is `<context>: <message>`. Registry-level errors use `tools`, tool
 execution failures use `tools.<tool name>` (for example
 `tools.read_file: file_path: Invalid input: expected string, received undefined`), and skills use
 `skills.<skill folder>` (for example `skills.bad: no front-matter`). A failure
-outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | SkillPrefix`),
-and `LogPrefix` (`ThrowPrefix | "skills" | "lsp"`), so a typo in any prefix fails the
+outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | "agent" | "llm"`),
+and `LogPrefix` (`SkillPrefix | "skills" | "lsp"`), so a typo in any prefix fails the
 type check. `app/lsp/create_lsp_service.ts` logs `lsp: <message>` when
 polling or parsing LSP notifications fails, and returns `null` so the loop
 continues.

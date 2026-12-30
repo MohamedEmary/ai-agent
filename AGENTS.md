@@ -45,7 +45,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
   - `skills.<skill folder>`: failures while reading one skill.
   - `skills`: failures of the skill scan itself.
   - `lsp`: failures while polling or parsing LSP notifications.
-- Prefixes are typed in `app/types.ts` (`ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix`). Add a new prefix type there instead of passing a raw string.
+- Prefixes are typed in `app/types.ts` (`SkillPrefix`, `ThrowPrefix`, `LogPrefix`). Add a new prefix type there instead of passing a raw string.
 - Use `throwWithPrefix(prefix, err)` for thrown errors and `logWithPrefix(prefix, err)` for recoverable errors. `throwWithPrefix` takes the prefix first, then the error.
 - Choose by recovery. If the app can continue, return an error string to the model or log and continue (broken skill, bad tool call). If startup cannot work, throw (missing API key, bad `-p` flag).
 - Only `app/skills/load_skills.ts` knows the `.claude/skills` path. Keep that glob there.

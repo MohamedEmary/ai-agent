@@ -27,7 +27,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/lsp/create_diagnostics_tracker.ts`     | `createDiagnosticsTracker`: polls LSP notifications, tracks cursor and seen diagnostics, diffs and formats `<new-diagnostics>`.                    |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LspClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, delegates polling.  |
 | `app/lsp/parse_lsp_response.ts`             | `parseLspResponse`: validates an LSP payload with a Zod schema and throws a labeled error on mismatch.                                             |
-| `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
+| `app/types.ts`                              | Cross-cutting prefix types: `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                                         |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
 | `app/helpers/format_zod_error.ts`           | Formats Zod validation issues as a single-line `path: message` string joined with `; `.                                                            |
 | `app/helpers/throw_with_prefix.ts`          | Throws an error with a `<name>: <message>` prefix.                                                                                                 |
@@ -249,7 +249,7 @@ shape is `<context>: <message>`. Registry-level errors use `tools`, tool
 execution failures use `tools.<tool name>` (for example
 `tools.read_file: file_path: Invalid input: expected string, received undefined`), and skills use
 `skills.<skill folder>` (for example `skills.bad: no front-matter`). A failure
-outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | "agent" | "llm" | "lsp"`),
+outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `SkillPrefix`, `ThrowPrefix` (`"tools" | "agent" | "llm" | "lsp"`),
 and `LogPrefix` (`SkillPrefix | "skills" | "lsp"`), so a typo in any prefix fails the
 type check. `app/lsp/create_diagnostics_tracker.ts` logs `lsp: <message>` when
 polling or parsing LSP notifications fails, and returns `null` so the loop

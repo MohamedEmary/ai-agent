@@ -174,10 +174,16 @@ export function createLspService(
       realWorkspaceRoot,
       openVersions
     );
-    const newFileDiagnostics = diffDiagnostics(
-      latestFileDiagnostics,
-      currentFileDiagnostics
-    );
+    const newFileDiagnostics = new Map<string, string[]>();
+    for (const [relativePath, diagnostics] of latestFileDiagnostics) {
+      const { nextKeys, newLines } = diffFileDiagnostics(
+        currentFileDiagnostics.get(relativePath),
+        diagnostics
+      );
+      if (nextKeys.size === 0) currentFileDiagnostics.delete(relativePath);
+      else currentFileDiagnostics.set(relativePath, nextKeys);
+      if (newLines.length > 0) newFileDiagnostics.set(relativePath, newLines);
+    }
     if (newFileDiagnostics.size === 0) return null;
     return formatDiagnostics(newFileDiagnostics);
   }
@@ -273,36 +279,23 @@ function collectLatestDiagnostics(
   return latestFileDiagnostics;
 }
 
-function diffDiagnostics(
-  latestFileDiagnostics: ReadonlyMap<string, readonly LspDiagnostic[]>,
-  currentFileDiagnostics: Map<string, Set<string>>
-): Map<string, string[]> {
-  const newFileDiagnostics = new Map<string, string[]>();
-  for (const [relativePath, diagnostics] of latestFileDiagnostics) {
-    const previousKeys = currentFileDiagnostics.get(relativePath);
-    const nextKeys = new Set<string>();
-    const newLines: string[] = [];
-    for (const diagnostic of diagnostics) {
-      const line = diagnostic.range.start.line + 1;
-      const character = diagnostic.range.start.character + 1;
-      const key = `${line}:${character}:${diagnostic.message}`;
-      if (nextKeys.has(key)) continue;
-      nextKeys.add(key);
-      if (!previousKeys?.has(key)) {
-        newLines.push(`  [Line ${line}:${character}] ${diagnostic.message}`);
-      }
-    }
-
-    if (nextKeys.size === 0) {
-      currentFileDiagnostics.delete(relativePath);
-    } else {
-      currentFileDiagnostics.set(relativePath, nextKeys);
-    }
-    if (newLines.length > 0) {
-      newFileDiagnostics.set(relativePath, newLines);
+function diffFileDiagnostics(
+  previousKeys: ReadonlySet<string> | undefined,
+  diagnostics: readonly LspDiagnostic[]
+): FileDiagnosticsDiff {
+  const nextKeys = new Set<string>();
+  const newLines: string[] = [];
+  for (const diagnostic of diagnostics) {
+    const line = diagnostic.range.start.line + 1;
+    const character = diagnostic.range.start.character + 1;
+    const key = `${line}:${character}:${diagnostic.message}`;
+    if (nextKeys.has(key)) continue;
+    nextKeys.add(key);
+    if (!previousKeys?.has(key)) {
+      newLines.push(`  [Line ${line}:${character}] ${diagnostic.message}`);
     }
   }
-  return newFileDiagnostics;
+  return { nextKeys, newLines };
 }
 
 function formatDiagnostics(
@@ -344,6 +337,11 @@ type PublishDiagnosticsReport = {
   readonly uri: string;
   readonly version: number | undefined;
   readonly diagnostics: readonly LspDiagnostic[];
+};
+
+type FileDiagnosticsDiff = {
+  readonly nextKeys: Set<string>;
+  readonly newLines: string[];
 };
 
 type DocumentPaths = {

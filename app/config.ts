@@ -46,7 +46,7 @@ export function readConfig(): Config {
   return { apiKey, baseURL, model, maxTurns };
 }
 
-function readEnv(key: string): string | undefined {
+function readEnv(key: keyof z.input<typeof ENV_SCHEMA>): string | undefined {
   const value = process.env[key]?.trim();
   return value || undefined;
 }

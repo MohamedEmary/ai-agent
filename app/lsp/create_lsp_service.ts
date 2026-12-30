@@ -4,9 +4,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { z } from "zod";
 
-import { logWithPrefix } from "@/helpers/log_with_prefix";
+import { createDiagnosticsTracker } from "@/lsp/create_diagnostics_tracker";
 import { parseLspResponse } from "@/lsp/parse_lsp_response";
-import { LSP_RANGE_SCHEMA, NON_NEGATIVE_INT } from "@/lsp/schemas";
+import { LSP_RANGE_SCHEMA } from "@/lsp/schemas";
 import type { LspClient, LspPositionParams, LspService } from "@/lsp/types";
 
 const LSP_LOCATION_SCHEMA = z.object({
@@ -16,34 +16,18 @@ const LSP_LOCATION_SCHEMA = z.object({
 
 const LSP_LOCATIONS_SCHEMA = z.array(LSP_LOCATION_SCHEMA).nullable(); // accepts null
 
-const LSP_DIAGNOSTIC_SCHEMA = z.object({
-  range: LSP_RANGE_SCHEMA,
-  message: z.string()
-});
-
-const NOTIFICATIONS_RESPONSE_SCHEMA = z.object({
-  cursor: NON_NEGATIVE_INT,
-  notifications: z.array(z.unknown())
-});
-
-const PUBLISH_DIAGNOSTICS_SCHEMA = z.object({
-  method: z.literal("textDocument/publishDiagnostics"),
-  params: z.object({
-    uri: z.string(),
-    version: NON_NEGATIVE_INT.nullish(), // accepts null or undefined
-    diagnostics: z.array(LSP_DIAGNOSTIC_SCHEMA)
-  })
-});
-
 /** Creates an `LspService` backed by the supplied `LspClient` transport. */
 export function createLspService(
   client: LspClient,
   workspaceRoot: string
 ): LspService {
   const openVersions = new Map<string, number>();
-  const currentFileDiagnostics = new Map<string, Set<string>>();
   const realWorkspaceRoot = toRealPath(workspaceRoot);
-  let notificationsCursor = 0;
+  const collectDiagnostics = createDiagnosticsTracker({
+    client,
+    openVersions,
+    toRelativePath: (filePath) => toRelativePath(realWorkspaceRoot, filePath)
+  });
 
   function resolveDocument(filePath: string): DocumentPaths {
     const absolutePath = resolve(workspaceRoot, filePath);
@@ -146,40 +130,6 @@ export function createLspService(
     return formatReferences(displayLocations);
   }
 
-  async function collectDiagnostics(): Promise<string | null> {
-    let parsed: NotificationsResponse;
-    try {
-      const response = await client.notifications(notificationsCursor, 0);
-      parsed = parseLspResponse(
-        response,
-        NOTIFICATIONS_RESPONSE_SCHEMA,
-        "notifications"
-      );
-    } catch (err: unknown) {
-      logWithPrefix("lsp", err);
-      return null;
-    }
-    notificationsCursor = parsed.cursor;
-
-    const latestFileDiagnostics = collectLatestDiagnostics(
-      parsed.notifications,
-      realWorkspaceRoot,
-      openVersions
-    );
-    const newFileDiagnostics = new Map<string, string[]>();
-    for (const [relativePath, diagnostics] of latestFileDiagnostics) {
-      const { nextKeys, newLines } = diffFileDiagnostics(
-        currentFileDiagnostics.get(relativePath),
-        diagnostics
-      );
-      if (nextKeys.size === 0) currentFileDiagnostics.delete(relativePath);
-      else currentFileDiagnostics.set(relativePath, nextKeys);
-      if (newLines.length > 0) newFileDiagnostics.set(relativePath, newLines);
-    }
-    if (newFileDiagnostics.size === 0) return null;
-    return formatDiagnostics(newFileDiagnostics);
-  }
-
   return {
     goToDefinition,
     findReferences,
@@ -222,84 +172,6 @@ function formatReferences(locations: readonly DisplayLocation[]): string {
   return sections.join("\n\n");
 }
 
-function parsePublishDiagnostics(
-  notification: unknown
-): PublishDiagnosticsReport | null {
-  const parsed = PUBLISH_DIAGNOSTICS_SCHEMA.safeParse(notification);
-  if (!parsed.success) return null;
-  const { uri, version, diagnostics } = parsed.data.params;
-  return {
-    uri,
-    version: version ?? undefined,
-    diagnostics
-  };
-}
-
-function fileUriToRelativePath(
-  workspaceRoot: string,
-  uri: string
-): string | null {
-  if (!uri.startsWith("file://")) return null;
-  try {
-    return toRelativePath(workspaceRoot, fileURLToPath(uri));
-  } catch {
-    return null;
-  }
-}
-
-function collectLatestDiagnostics(
-  notifications: readonly unknown[],
-  workspaceRoot: string,
-  openVersions: ReadonlyMap<string, number>
-): Map<string, readonly LspDiagnostic[]> {
-  const latestFileDiagnostics = new Map<string, readonly LspDiagnostic[]>();
-  for (const notification of notifications) {
-    const report = parsePublishDiagnostics(notification);
-    if (!report) continue;
-
-    const relativePath = fileUriToRelativePath(workspaceRoot, report.uri);
-    if (!relativePath) continue;
-    if (
-      report.version !== undefined &&
-      report.version !== openVersions.get(relativePath)
-    ) {
-      continue;
-    }
-
-    latestFileDiagnostics.set(relativePath, report.diagnostics);
-  }
-  return latestFileDiagnostics;
-}
-
-function diffFileDiagnostics(
-  previousKeys: ReadonlySet<string> | undefined,
-  diagnostics: readonly LspDiagnostic[]
-): FileDiagnosticsDiff {
-  const nextKeys = new Set<string>();
-  const newLines: string[] = [];
-  for (const diagnostic of diagnostics) {
-    const line = diagnostic.range.start.line + 1;
-    const character = diagnostic.range.start.character + 1;
-    const key = `${line}:${character}:${diagnostic.message}`;
-    if (nextKeys.has(key)) continue;
-    nextKeys.add(key);
-    if (!previousKeys?.has(key)) {
-      newLines.push(`  [Line ${line}:${character}] ${diagnostic.message}`);
-    }
-  }
-  return { nextKeys, newLines };
-}
-
-function formatDiagnostics(
-  newFileDiagnostics: ReadonlyMap<string, readonly string[]>
-): string {
-  const sections: string[] = [];
-  for (const [relativePath, lines] of newFileDiagnostics) {
-    sections.push(`${relativePath}:\n${lines.join("\n")}`);
-  }
-  return `<new-diagnostics>The following new diagnostic issues were detected. Use them as feedback to repair your edits:\n\n${sections.join("\n\n")}</new-diagnostics>`;
-}
-
 function toRelativePath(realWorkspaceRoot: string, filePath: string): string {
   return relative(realWorkspaceRoot, toRealPath(filePath)).split(sep).join("/");
 }
@@ -319,21 +191,6 @@ type DisplayLocation = {
   readonly relativePath: string;
   readonly line: number;
   readonly character: number;
-};
-
-type LspDiagnostic = z.infer<typeof LSP_DIAGNOSTIC_SCHEMA>;
-
-type NotificationsResponse = z.infer<typeof NOTIFICATIONS_RESPONSE_SCHEMA>;
-
-type PublishDiagnosticsReport = {
-  readonly uri: string;
-  readonly version: number | undefined;
-  readonly diagnostics: readonly LspDiagnostic[];
-};
-
-type FileDiagnosticsDiff = {
-  readonly nextKeys: Set<string>;
-  readonly newLines: string[];
 };
 
 type DocumentPaths = {

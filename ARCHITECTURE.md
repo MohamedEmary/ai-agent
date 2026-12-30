@@ -24,7 +24,8 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/lsp/lsp_client.ts`                     | `connectLspClient`: HTTP transport factory connecting to an external LSP server at `url`.                                                          |
 | `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `connectLspClient(lspUrl)` when set and returns `createLspService` or `undefined`.                                          |
 | `app/lsp/schemas.ts`                        | Shared Zod schemas (`NON_NEGATIVE_INT`, `LSP_RANGE_SCHEMA`) used by LSP service and diagnostics tracking.                                          |
-| `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LspClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
+| `app/lsp/create_diagnostics_tracker.ts`     | `createDiagnosticsTracker`: polls LSP notifications, tracks cursor and seen diagnostics, diffs and formats `<new-diagnostics>`.                    |
+| `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LspClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, delegates polling.  |
 | `app/lsp/parse_lsp_response.ts`             | `parseLspResponse`: validates an LSP payload with a Zod schema and throws a labeled error on mismatch.                                             |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
@@ -250,7 +251,7 @@ execution failures use `tools.<tool name>` (for example
 `skills.<skill folder>` (for example `skills.bad: no front-matter`). A failure
 outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | "agent" | "llm" | "lsp"`),
 and `LogPrefix` (`SkillPrefix | "skills" | "lsp"`), so a typo in any prefix fails the
-type check. `app/lsp/create_lsp_service.ts` logs `lsp: <message>` when
+type check. `app/lsp/create_diagnostics_tracker.ts` logs `lsp: <message>` when
 polling or parsing LSP notifications fails, and returns `null` so the loop
 continues.
 
@@ -335,15 +336,15 @@ Before each follow-up model request, `runAgentLoop` calls
 `options.collectFeedback()` (wired to `lsp.collectDiagnostics()`) after all
 tool calls in that turn finish, and appends any returned text to the last
 `ToolMessage` before pushing the turn's `toolMessages` onto `history`.
-`collectDiagnostics()` calls `client.notifications(notificationsCursor, 0)`
+`createDiagnosticsTracker` (`app/lsp/create_diagnostics_tracker.ts`) handles polling: `collectDiagnostics()` calls `client.notifications(notificationsCursor, 0)`
 (starting at `0`) and always updates `notificationsCursor` with the returned
 cursor, even for empty or unrelated batches. It accepts only
 `textDocument/publishDiagnostics` notifications with `file://` URIs whose
 `version` is absent (`undefined`/`null`) or matches `openVersions.get(relativePath)`.
 The latest accepted report for each file in a batch replaces earlier ones
 (an empty `diagnostics` array clears `currentFileDiagnostics` for that file).
-`diffDiagnostics` compares 1-based `${line}:${character}:${message}` keys
-against `currentFileDiagnostics`, suppresses repeats, and formats only new
+`diffFileDiagnostics` compares 1-based `${line}:${character}:${message}` keys
+against the previous set for each file, suppresses repeats, and formats only new
 issues inside `<new-diagnostics>...</new-diagnostics>`. Errors while polling
 or parsing the notifications response are logged with `logWithPrefix("lsp", err)`
 and return `null`.

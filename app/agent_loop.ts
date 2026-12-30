@@ -1,4 +1,5 @@
 import { DEFAULT_MAX_TURNS } from "@/config";
+import { throwWithPrefix } from "@/helpers/throw_with_prefix";
 import type { LlmClient, Message, ToolMessage } from "@/llm/types";
 import type { ToolRegistry } from "@/tools/types";
 
@@ -45,7 +46,7 @@ export async function runAgentLoop(
     history.push(...toolMessages);
   }
 
-  throw new Error(`agent: reached max turns (${maxTurns})`);
+  throwWithPrefix("agent", `reached max turns (${maxTurns})`);
 }
 
 /** Optional overrides and hooks for `runAgentLoop`. */

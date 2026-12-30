@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 
+import { throwWithPrefix } from "@/helpers/throw_with_prefix";
 import type {
   AssistantMessage,
   LlmClient,
@@ -28,7 +29,7 @@ export function createOpenAIClient(config: OpenAIClientConfig): LlmClient {
 
       const message = response.choices[0]?.message;
       if (!message) {
-        throw new Error("llm: empty choices in model response");
+        throwWithPrefix("llm", "empty choices in model response");
       }
 
       const toolCalls = message.tool_calls?.map(fromOpenAIToolCall);

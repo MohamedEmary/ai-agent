@@ -23,6 +23,7 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/lsp/types.ts`                          | App-owned LSP types (`LspClient`, `LspService`, `LspPositionParams`).                                                                              |
 | `app/lsp/lsp_client.ts`                     | `connectLspClient`: HTTP transport factory connecting to an external LSP server at `url`.                                                          |
 | `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `connectLspClient(lspUrl)` when set and returns `createLspService` or `undefined`.                                          |
+| `app/lsp/schemas.ts`                        | Shared Zod schemas (`NON_NEGATIVE_INT`, `LSP_RANGE_SCHEMA`) used by LSP service and diagnostics tracking.                                          |
 | `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LspClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
 | `app/lsp/parse_lsp_response.ts`             | `parseLspResponse`: validates an LSP payload with a Zod schema and throws a labeled error on mismatch.                                             |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |

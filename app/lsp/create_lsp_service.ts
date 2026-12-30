@@ -5,9 +5,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
 
 import { logWithPrefix } from "@/helpers/log_with_prefix";
-import type { LSPClient } from "@/lsp/lsp_client";
 import { parseLspResponse } from "@/lsp/parse_lsp_response";
-import type { LspPositionParams, LspService } from "@/lsp/types";
+import type { LspClient, LspPositionParams, LspService } from "@/lsp/types";
 
 const NON_NEGATIVE_INT = z.int().nonnegative();
 
@@ -44,9 +43,9 @@ const PUBLISH_DIAGNOSTICS_SCHEMA = z.object({
   })
 });
 
-/** Creates an `LspService` backed by the supplied `LSPClient` transport. */
+/** Creates an `LspService` backed by the supplied `LspClient` transport. */
 export function createLspService(
-  client: LSPClient,
+  client: LspClient,
   workspaceRoot: string
 ): LspService {
   const openVersions = new Map<string, number>();

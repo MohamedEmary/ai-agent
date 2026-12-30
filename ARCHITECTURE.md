@@ -20,10 +20,10 @@ OpenAI-compatible API, lets the model call tools, and prints the answer.
 | `app/agent_loop.ts`                         | Sends messages via `LlmClient`, awaits tool calls, appends optional `collectFeedback` output to the last tool result, returns the answer.          |
 | `app/llm/types.ts`                          | App-owned LLM port (`LlmClient`) and message/tool contract types.                                                                                  |
 | `app/llm/openai_client.ts`                  | `createOpenAIClient`: OpenAI adapter implementing `LlmClient`.                                                                                     |
-| `app/lsp/types.ts`                          | App-owned LSP port (`LspService`, `LspPositionParams`).                                                                                            |
-| `app/lsp/lsp_client.ts`                     | HTTP transport client (`LSPClient`) connecting via `LSPClient.connect(url)`.                                                                       |
-| `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `LSPClient.connect(lspUrl)` when set and returns `createLspService` or `undefined`.                                         |
-| `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LSPClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
+| `app/lsp/types.ts`                          | App-owned LSP types (`LspClient`, `LspService`, `LspPositionParams`).                                                                              |
+| `app/lsp/lsp_client.ts`                     | `connectLspClient`: HTTP transport factory connecting to an external LSP server at `url`.                                                          |
+| `app/lsp/connect_lsp.ts`                    | `connectLsp`: connects `connectLspClient(lspUrl)` when set and returns `createLspService` or `undefined`.                                          |
+| `app/lsp/create_lsp_service.ts`             | `createLspService`: wraps `LspClient`; resolves document paths, tracks versions, syncs `didOpen`/`didChange`, handles lookups, diffs diagnostics.  |
 | `app/lsp/parse_lsp_response.ts`             | `parseLspResponse`: validates an LSP payload with a Zod schema and throws a labeled error on mismatch.                                             |
 | `app/types.ts`                              | Cross-cutting prefix types: `ToolPrefix`, `SkillPrefix`, `ThrowPrefix`, `LogPrefix` (including `"lsp"`).                                           |
 | `app/helpers/error_message.ts`              | Returns the message of a caught error as text.                                                                                                     |
@@ -292,13 +292,13 @@ in `createSharedTools`.
 
 ## LSP
 
-`app/lsp/lsp_client.ts` holds the `LSPClient` HTTP transport (using
+`app/lsp/lsp_client.ts` holds `connectLspClient` for the HTTP transport (using
 `LSP_REQUEST_TIMEOUT_MS` from `app/config.ts`). At startup, `app/main.ts` calls
 `await connectLsp(workspaceRoot, config.lspUrl)` (`app/lsp/connect_lsp.ts`).
 When `config.lspUrl` is unset (or blank in `.env`), `connectLsp` returns
 `undefined`, and `createSharedTools` omits `LSP` from
 both `toolRegistry` and `subagentRegistry`. When configured, `connectLsp` calls
-`LSPClient.connect(lspUrl)` and returns
+`connectLspClient(lspUrl)` and returns
 `createLspService(lspClient, workspaceRoot)` (`app/lsp/create_lsp_service.ts`).
 `app/main.ts` then passes `loopOptions` (containing `maxTurns: config.maxTurns`,
 plus `collectFeedback: () => lsp.collectDiagnostics()` when `lsp` is defined) to

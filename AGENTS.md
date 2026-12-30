@@ -34,7 +34,7 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 - Use `function` declarations for named functions and `const` for values.
 - Tool arguments arrive as `unknown`. Define each tool with `defineTool` and a `z.object(...)` schema so JSON Schema generation and `parseArgs(args, schema)` share one definition. Do not add validation, fallbacks, or guards beyond what the boundary needs.
 - Type caught errors as `unknown` and format them with `errorMessage(err)`. Avoid `as` casts and `?? {}` chains in normal code; keep casts at validated parsing boundaries.
-- Keep the tool schema key `file_path` consistent across tools. Prefer clear names like `filePath`, `skillName`, `promptWords`, `matchGroup1`.
+- Keep the tool schema key `file_path` consistent across tools (except `LSP`, which uses `filePath`). Prefer clear names like `filePath`, `skillName`, `promptWords`, `matchGroup1`.
 - Formatting matches `bunfig.toml`: 2-space indent, double quotes, semicolons, no trailing commas.
 
 ## Errors and logs
@@ -61,9 +61,9 @@ Guide for agents working in this repository. Read [ARCHITECTURE.md](ARCHITECTURE
 
 - `main` is protected by a GitHub ruleset. Do not push directly to `main`, force-push, or delete it. Open a pull request for every change.
 - Never commit, amend, push, or force-push without explicit user permission.
-- Use a bare worktree hub layout: `.bare/` holds the bare git repo, `.git` contains `gitdir: ./.bare`, `main/` holds the default branch, and each ticket uses its own worktree named `#{number}-{slug}` (lowercase kebab-case title).
+- Use a bare worktree hub layout: `.bare/` holds the bare git repo, `.git` contains `gitdir: ./.bare`, `main/` holds the default branch, and each ticket uses its own worktree named `<number>-<slug>` (no `#` prefix; match the branch name). Use a short lowercase kebab-case slug derived from the issue's topic (for example `16-convention-drifts`, not the full title like `16-fix-minor-convention-drifts`). Confirm the slug with the user if unsure.
 - Keep shared gitignored files and directories at the hub root and symlink them into each worktree: `ln -s ../.env .env && ln -s ../.claude .claude && ln -s ../draft draft`, then run `bun install`. List symlinked directories in `.bare/info/exclude` so git ignores them.
-- Link every branch to its GitHub issue with `gh issue develop <number> --name <number>-<slug>`.
+- Link every branch to its GitHub issue with `gh issue develop <number> --name <number>-<slug>`, reusing the exact `<number>-<slug>` worktree name.
 - After finishing an item in a GitHub issue, check off its checkbox on the issue once the code is pushed.
 - When creating or updating an issue, set `--assignee @me`, appropriate `--label` values, and `--project "ai-agent"` (plus `--milestone` when one exists). Set issue `Type` (`Task`, `Bug`, `Feature`) via GitHub UI or GraphQL (`gh` has no `--type` flag), and link sub-issues or relationships when applicable.
 - When creating or updating a pull request, set `--assignee @me` and copy matching `--label` values from the linked issue (plus `--milestone` when one exists). Do not add PRs to `--project "ai-agent"` (linked issues already show the PR badge on the board). Leave `Reviewers` blank unless asked.

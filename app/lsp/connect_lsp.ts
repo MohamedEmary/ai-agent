@@ -1,5 +1,5 @@
 import { createLspService } from "@/lsp/create_lsp_service";
-import { LSPClient } from "@/lsp/lsp_client";
+import { connectLspClient } from "@/lsp/lsp_client";
 import type { LspService } from "@/lsp/types";
 
 /** Connects to an LSP server at `lspUrl` and returns an `LspService`, or `undefined` when unset. */
@@ -8,6 +8,6 @@ export async function connectLsp(
   lspUrl?: string
 ): Promise<LspService | undefined> {
   if (!lspUrl) return undefined;
-  const lspClient = await LSPClient.connect(lspUrl);
+  const lspClient = await connectLspClient(lspUrl);
   return createLspService(lspClient, workspaceRoot);
 }

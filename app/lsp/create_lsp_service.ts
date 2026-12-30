@@ -6,16 +6,8 @@ import { z } from "zod";
 
 import { logWithPrefix } from "@/helpers/log_with_prefix";
 import { parseLspResponse } from "@/lsp/parse_lsp_response";
+import { LSP_RANGE_SCHEMA, NON_NEGATIVE_INT } from "@/lsp/schemas";
 import type { LspClient, LspPositionParams, LspService } from "@/lsp/types";
-
-const NON_NEGATIVE_INT = z.int().nonnegative();
-
-const LSP_RANGE_SCHEMA = z.object({
-  start: z.object({
-    line: NON_NEGATIVE_INT,
-    character: NON_NEGATIVE_INT
-  })
-});
 
 const LSP_LOCATION_SCHEMA = z.object({
   uri: z.string(),

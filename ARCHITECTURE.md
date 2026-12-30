@@ -247,7 +247,7 @@ shape is `<context>: <message>`. Registry-level errors use `tools`, tool
 execution failures use `tools.<tool name>` (for example
 `tools.read_file: file_path: Invalid input: expected string, received undefined`), and skills use
 `skills.<skill folder>` (for example `skills.bad: no front-matter`). A failure
-outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | "agent" | "llm"`),
+outside one skill, such as the glob itself, uses `skills`. `app/types.ts` defines `ToolPrefix`, `SkillPrefix`, `ThrowPrefix` (`ToolPrefix | "agent" | "llm" | "lsp"`),
 and `LogPrefix` (`SkillPrefix | "skills" | "lsp"`), so a typo in any prefix fails the
 type check. `app/lsp/create_lsp_service.ts` logs `lsp: <message>` when
 polling or parsing LSP notifications fails, and returns `null` so the loop

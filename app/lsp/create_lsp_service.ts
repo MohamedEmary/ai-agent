@@ -50,13 +50,14 @@ export function createLspService(
 ): LspService {
   const openVersions = new Map<string, number>();
   const currentFileDiagnostics = new Map<string, Set<string>>();
+  const realWorkspaceRoot = toRealPath(workspaceRoot);
   let notificationsCursor = 0;
 
   function resolveDocument(filePath: string): DocumentPaths {
     const absolutePath = resolve(workspaceRoot, filePath);
     return {
       absolutePath,
-      relativePath: toRelativePath(workspaceRoot, absolutePath),
+      relativePath: toRelativePath(realWorkspaceRoot, absolutePath),
       uri: pathToFileURL(absolutePath).href
     };
   }
@@ -132,7 +133,7 @@ export function createLspService(
       "location"
     );
     const { relativePath, line, character } = toDisplayLocation(
-      workspaceRoot,
+      realWorkspaceRoot,
       location
     );
     return `Defined in ${relativePath}:${line}:${character}`;
@@ -148,7 +149,7 @@ export function createLspService(
       parseLspResponse(response, LSP_LOCATIONS_SCHEMA, "locations") ?? [];
     if (locations.length === 0) return "No references found.";
     const displayLocations = locations.map((location) =>
-      toDisplayLocation(workspaceRoot, location)
+      toDisplayLocation(realWorkspaceRoot, location)
     );
     return formatReferences(displayLocations);
   }
@@ -170,7 +171,7 @@ export function createLspService(
 
     const latestFileDiagnostics = collectLatestDiagnostics(
       parsed.notifications,
-      workspaceRoot,
+      realWorkspaceRoot,
       openVersions
     );
     const newFileDiagnostics = diffDiagnostics(
@@ -314,20 +315,17 @@ function formatDiagnostics(
   return `<new-diagnostics>The following new diagnostic issues were detected. Use them as feedback to repair your edits:\n\n${sections.join("\n\n")}</new-diagnostics>`;
 }
 
-function toRelativePath(
-  workspaceRoot: string,
-  absoluteFilePath: string
-): string {
-  let relativePath: string;
+function toRelativePath(realWorkspaceRoot: string, filePath: string): string {
+  return relative(realWorkspaceRoot, toRealPath(filePath)).split(sep).join("/");
+}
+
+function toRealPath(path: string): string {
   try {
-    relativePath = relative(
-      realpathSync(workspaceRoot),
-      realpathSync(absoluteFilePath)
-    );
+    return realpathSync(path);
   } catch {
-    relativePath = relative(workspaceRoot, absoluteFilePath);
+    // Keep the original path when it cannot be resolved (for example, deleted files).
+    return path;
   }
-  return relativePath.split(sep).join("/");
 }
 
 type LspLocation = z.infer<typeof LSP_LOCATION_SCHEMA>;
